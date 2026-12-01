@@ -48,34 +48,40 @@ Then open:
 - `scripts/fetch-gtfs.sh` downloads the 511 feed to a local file, because the feed needs an API key and a key in a build argument would be stored in the image.
 - `dem-data/` replaces upstream's Europe-only elevation download.
 - `opentripplanner/`: pinned to OTP 2.4.0 (the version the configuration and the UI fork target), config keys updated for 2.4, `osmTagMapping` `default`, Bay Wheels updater, bike rental API enabled, `maxAreaNodes` at the OTP default.
-- `GTFS_MODIFICATION_PARAM` is empty. Do **not** set `--bikes-allowed True`: it would mark every trip as bike friendly, including Muni Metro, streetcars and cable cars, which do not take bikes.
+- `gtfs-modify/` replaces upstream's GTFS modification step, which can only mark every trip as bike friendly. It fills in unknown `bikes_allowed` values from `gtfs-modify/bikes-allowed-rules.json`: no bikes on Muni light rail, streetcars and cable cars; bikes allowed on rail, buses and ferries.
+- `tilemaker/` builds tilemaker 2.4.0, the version the map style works with.
 - `Makefile`: Pelias scratch directory is world-writable, because current Pelias images no longer run as UID 1000.
 
 ## Status
 
-Built and run once, on 2026-12-01, with **BART's public GTFS feed standing in for the 511 regional feed** (no 511 key was available in the build session). Everything below marked done was observed on that build.
+Built and run on 2026-12-01 with the real 511 regional feed (41 agencies, 21,638 stops). Everything marked done was observed on that build.
 
 Verified:
 
+- [x] `./scripts/fetch-gtfs.sh` downloads the 511 regional feed (57 MB)
+- [x] `bikes_allowed`: the feed leaves it empty for most operators, including all of Muni. `gtfs-modify/` fills it in: Muni light rail, streetcars and cable cars not allowed; rail, buses and ferries allowed; explicit values kept
 - [x] OSM extract download, crop to the bounding box and tag filter
 - [x] USGS 3DEP elevation download and merge (8 tiles, one ocean tile skipped)
-- [x] OpenTripPlanner 2.4.0 graph build: about 24 minutes with `JAVA_BUILD_OPTS=-Xmx10G` on a 16 GB machine, no out-of-memory
-- [x] Bay Wheels GBFS updater on OTP 2.4.0: 661 stations loaded
+- [x] OpenTripPlanner 2.4.0 graph build with the full feed: street graph 26 minutes, transit 6.5 minutes, `JAVA_BUILD_OPTS=-Xmx10G` on a 16 GB machine, no out-of-memory, `GTFS_FILTER` not needed
+- [x] Bay Wheels GBFS updater: 661 stations loaded
 - [x] Who's On First ID `85688637` is California; download and import work
-- [x] Pelias import: about 1.25 M addresses, 172 k venues, 101 k streets, plus GTFS stops and stations
+- [x] Pelias import: about 1.25 M addresses, 172 k venues, 101 k streets, 19,715 stops and 506 stations
 - [x] Background map build (needs tilemaker 2.4.0, see `tilemaker/Dockerfile`)
 - [x] Digitransit UI build
-- [x] All nine containers start healthy, so all `HEALTHCHECK_*` values in `.env` pass (with BART data)
-- [x] Geocoding "Embarcadero", "Potrero Hill" and a street address
-- [x] Routing by own bike, own bike + BART, and Bay Wheels + BART, through the OTP API and the web UI
+- [x] All nine containers start healthy, so all `HEALTHCHECK_*` values in `.env` pass against the 511 data
+- [x] Geocoding "Embarcadero" (returns the "Embarcadero BART" station first), "Potrero Hill", "Caltrain 4th", a street address
+- [x] Routing through the OTP API and the web UI: own bike to Caltrain 4th & King; own bike + Caltrain to Palo Alto; own bike + Muni bus + BART to Berkeley; own bike + Golden Gate Ferry to Sausalito; Bay Wheels and walk + transit
+- [x] With a bike, Embarcadero to West Portal avoids Muni Metro (BART + bus instead); on foot the same trip uses the L and M lines
 
 Still open:
 
-- [ ] Run `./scripts/fetch-gtfs.sh` with a 511 key and rebuild. Never run so far.
-- [ ] Confirm `HEALTHCHECK_OPENTRIPPLANNER` (`Bay Area Rapid Transit`) and `HEALTHCHECK_API_RESPONSE` (`"name":"Embarcadero"`) against the 511 feed with `./scripts/suggest-healthchecks.sh`. 511 may spell them differently.
-- [ ] Check `bikes_allowed` in the 511 feed (the same script prints it per agency and route type). If Muni Metro, streetcars or cable cars are not marked `2`, they need a per-route fix; the upstream GTFS modification tool can only set the value for all trips at once.
-- [ ] Memory with the full regional feed. If the graph build runs out of memory, raise `JAVA_BUILD_OPTS`, or set `GTFS_FILTER=true`.
-- [ ] Caltrain, Muni, bus and ferry routing (not in the BART stand-in feed).
-- [ ] `make build` and `make start` as single commands. The steps were run one by one with the same commands.
-- [ ] `download.geofabrik.de` was unreachable from the build environment, so the Geofabrik alternative in `.env` is untested.
+- [ ] `make build` and `make start` as single commands. The steps were run one by one with the same commands, because the build machine needed local workarounds.
+- [ ] `download.geofabrik.de` was unreachable from the build machine, so the Geofabrik alternative in `.env` is untested.
 - [ ] The web UI has no bikeshare toggle and no per-operator filter (it filters by vehicle type), and shows distances in kilometres. Bay Wheels works in the routing API only.
+- [ ] The bounding box excludes the far ends of some lines in the feed (for example ACE to Stockton and Capitol Corridor beyond Vacaville).
+
+Notes:
+
+- The 511 feed changes regularly. Re-run `./scripts/fetch-gtfs.sh` and `make build` to refresh; the build keeps service from two weeks back to three months ahead.
+- After rebuilding the OpenTripPlanner image, start with `make start` (which removes the old containers first). Recreating the container in place keeps the previous graph in its data volume.
+- The GTFS importer for the geocoder reports success even when Elasticsearch rejects its writes (for example on a nearly full disk). Check that the import log shows `stop=` and `station=` counts.
