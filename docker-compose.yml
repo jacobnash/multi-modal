@@ -256,6 +256,8 @@ services:
         MIN_LAT: ${MIN_LAT:?}
         MAX_LAT: ${MAX_LAT:?}
         MIN_ZOOM: ${MIN_ZOOM:?}
+        DISTANCE_UNITS: ${DISTANCE_UNITS:-metric}
+        BIKESHARE_NETWORKS: ${BIKESHARE_NETWORKS:-{}}
     restart: 'no'
     environment:
       OTP_URL: http://localhost:8080/otp/routers/default/

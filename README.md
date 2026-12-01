@@ -50,6 +50,7 @@ Then open:
 - `opentripplanner/`: pinned to OTP 2.4.0 (the version the configuration and the UI fork target), config keys updated for 2.4, `osmTagMapping` `default`, Bay Wheels updater, bike rental API enabled, `maxAreaNodes` at the OTP default.
 - `gtfs-modify/` replaces upstream's GTFS modification step, which can only mark every trip as bike friendly. It fills in unknown `bikes_allowed` values from `gtfs-modify/bikes-allowed-rules.json`: no bikes on Muni light rail, streetcars and cable cars; bikes allowed on rail, buses and ferries.
 - `tilemaker/` builds tilemaker 2.4.0, the version the map style works with.
+- `digitransit-ui/` builds the UI fork with `bay-area.patch` applied: a Bay Wheels switch in the trip settings, bikeshare stations with live bike counts on the map, and miles/feet/mph. Both are set in `.env` (`BIKESHARE_NETWORKS`, `DISTANCE_UNITS`).
 - `Makefile`: Pelias scratch directory is world-writable, because current Pelias images no longer run as UID 1000.
 
 ## Status
@@ -71,13 +72,15 @@ Verified:
 - [x] All nine containers start healthy, so all `HEALTHCHECK_*` values in `.env` pass against the 511 data
 - [x] Geocoding "Embarcadero" (returns the "Embarcadero BART" station first), "Potrero Hill", "Caltrain 4th", a street address
 - [x] Routing through the OTP API and the web UI: own bike to Caltrain 4th & King; own bike + Caltrain to Palo Alto; own bike + Muni bus + BART to Berkeley; own bike + Golden Gate Ferry to Sausalito; Bay Wheels and walk + transit
+- [x] Web UI: Bay Wheels switch in the trip settings (off by default), bikeshare trips ("Fetch a city bike" at one dock, "Return the bike" at another), stations with live bike counts on the front-page map, distances in miles and feet
 - [x] With a bike, Embarcadero to West Portal avoids Muni Metro (BART + bus instead); on foot the same trip uses the L and M lines
 
 Still open:
 
 - [ ] `make build` and `make start` as single commands. The steps were run one by one with the same commands, because the build machine needed local workarounds.
 - [ ] `download.geofabrik.de` was unreachable from the build machine, so the Geofabrik alternative in `.env` is untested.
-- [ ] The web UI has no bikeshare toggle and no per-operator filter (it filters by vehicle type), and shows distances in kilometres. Bay Wheels works in the routing API only.
+- [ ] The web UI has no per-operator filter (BART vs. Caltrain vs. Muni); it filters by vehicle type.
+- [ ] The OpenTripPlanner image has not been rebuilt since the bikeshare map layers were added to `router-config.json`; they were tested with that file mounted into the container. `make build` includes them.
 - [ ] The bounding box excludes the far ends of some lines in the feed (for example ACE to Stockton and Capitol Corridor beyond Vacaville).
 
 Notes:

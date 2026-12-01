@@ -1,0 +1,257 @@
+diff --git a/app/component/customizesearch/BikingOptionsSection.js b/app/component/customizesearch/BikingOptionsSection.js
+index bc0e162..3e0d866 100644
+--- a/app/component/customizesearch/BikingOptionsSection.js
++++ b/app/component/customizesearch/BikingOptionsSection.js
+@@ -10,13 +10,17 @@ import SearchSettingsDropdown, {
+ } from './SearchSettingsDropdown';
+ import { addAnalyticsEvent } from '../../util/analyticsUtils';
+ import { findNearestOption } from '../../util/planParamUtil';
++import { isImperial } from '../../util/browser';
+ 
+ // eslint-disable-next-line react/prefer-stateless-function
+ class BikingOptionsSection extends React.Component {
+   render() {
+     const { defaultSettings, bikeSpeed, overrideStyle } = this.props;
+-    const { intl } = this.context;
+-    const options = getFiveStepOptionsNumerical(this.props.bikeSpeedOptions);
++    const { intl, config } = this.context;
++    const options = getFiveStepOptionsNumerical(
++      this.props.bikeSpeedOptions,
++      isImperial(config),
++    );
+     const currentSelection =
+       options.find(option => option.value === bikeSpeed) ||
+       options.find(
+@@ -61,6 +65,7 @@ BikingOptionsSection.propTypes = {
+ };
+ 
+ BikingOptionsSection.contextTypes = {
++  config: PropTypes.object,
+   match: matchShape.isRequired,
+   intl: intlShape.isRequired,
+   executeAction: PropTypes.func.isRequired,
+diff --git a/app/component/customizesearch/SearchSettingsDropdown.js b/app/component/customizesearch/SearchSettingsDropdown.js
+index fed6bf2..fe49cfb 100644
+--- a/app/component/customizesearch/SearchSettingsDropdown.js
++++ b/app/component/customizesearch/SearchSettingsDropdown.js
+@@ -10,6 +10,12 @@ const roundToOneDecimal = number => {
+   return rounded.toFixed(1).replace('.', ',');
+ };
+ 
++// Speeds are given in metres per second.
++const walkSpeedLabel = (speed, imperial) =>
++  imperial
++    ? `${(Math.round(speed * 22.3694) / 10).toFixed(1)} mph`
++    : `${roundToOneDecimal(speed * 3.6)} km/h`;
++
+ /**
+  * Builds an array of options: least, less, default, more, most with preset
+  * multipliers or given values for each option. Note: a higher value (relative to
+@@ -17,39 +23,41 @@ const roundToOneDecimal = number => {
+  *
+  * @param {*} options The options to select from.
+  */
+-export const getFiveStepOptions = options => [
++export const getFiveStepOptions = (options, imperial = false) => [
+   {
+     title: 'option-least',
+     value: options.least || options[0],
+-    kmhValue: `${roundToOneDecimal(options[0] * 3.6)} km/h`,
++    kmhValue: walkSpeedLabel(options[0], imperial),
+   },
+   {
+     title: 'option-less',
+     value: options.less || options[1],
+-    kmhValue: `${roundToOneDecimal(options[1] * 3.6)} km/h`,
++    kmhValue: walkSpeedLabel(options[1], imperial),
+   },
+   {
+     title: 'option-default',
+     value: options[2],
+-    kmhValue: `${roundToOneDecimal(options[2] * 3.6)} km/h`,
++    kmhValue: walkSpeedLabel(options[2], imperial),
+   },
+   {
+     title: 'option-more',
+     value: options.more || options[3],
+-    kmhValue: `${roundToOneDecimal(options[3] * 3.6)} km/h`,
++    kmhValue: walkSpeedLabel(options[3], imperial),
+   },
+   {
+     title: 'option-most',
+     value: options.most || options[4],
+-    kmhValue: `${roundToOneDecimal(options[4] * 3.6)} km/h`,
++    kmhValue: walkSpeedLabel(options[4], imperial),
+   },
+ ];
+ 
+-export const getFiveStepOptionsNumerical = options => {
++export const getFiveStepOptionsNumerical = (options, imperial = false) => {
+   const numericalOptions = [];
+   options.forEach(item => {
+     numericalOptions.push({
+-      title: `${Math.round(item * 3.6)} km/h`,
++      title: imperial
++        ? `${Math.round(item * 2.23694)} mph`
++        : `${Math.round(item * 3.6)} km/h`,
+       value: item,
+     });
+   });
+diff --git a/app/component/customizesearch/WalkingOptionsSection.js b/app/component/customizesearch/WalkingOptionsSection.js
+index a6af604..81244d0 100644
+--- a/app/component/customizesearch/WalkingOptionsSection.js
++++ b/app/component/customizesearch/WalkingOptionsSection.js
+@@ -9,11 +9,12 @@ import SearchSettingsDropdown, {
+ } from './SearchSettingsDropdown';
+ import Toggle from './Toggle';
+ import { findNearestOption } from '../../util/planParamUtil';
++import { isImperial } from '../../util/browser';
+ 
+ const WalkingOptionsSection = (
+   { currentSettings, defaultSettings, walkSpeedOptions, walkReluctanceOptions },
+-  { intl, executeAction },
+-  options = getFiveStepOptions(walkSpeedOptions),
++  { intl, executeAction, config },
++  options = getFiveStepOptions(walkSpeedOptions, isImperial(config)),
+   currentSelection = options.find(
+     option => option.value === currentSettings.walkSpeed,
+   ) ||
+@@ -89,6 +90,7 @@ WalkingOptionsSection.propTypes = {
+ };
+ 
+ WalkingOptionsSection.contextTypes = {
++  config: PropTypes.object,
+   intl: intlShape.isRequired,
+   executeAction: PropTypes.func.isRequired,
+ };
+diff --git a/app/component/map/Map.js b/app/component/map/Map.js
+index c22f38b..6075e33 100644
+--- a/app/component/map/Map.js
++++ b/app/component/map/Map.js
+@@ -19,7 +19,7 @@ import {
+ import PositionMarker from './PositionMarker';
+ import VectorTileLayerContainer from './tile-layer/VectorTileLayerContainer';
+ import { boundWithMinimumArea } from '../../util/geo-utils';
+-import { isDebugTiles } from '../../util/browser';
++import { isDebugTiles, isImperial } from '../../util/browser';
+ import { BreakpointConsumer } from '../../util/withBreakpoint';
+ import events from '../../util/events';
+ import { getLayerBaseUrl } from '../../util/mapLayerUtils';
+@@ -324,7 +324,8 @@ export default class Map extends React.Component {
+           </BreakpointConsumer>
+           {config.map.showScaleBar && (
+             <ScaleControl
+-              imperial={false}
++              imperial={isImperial(config)}
++              metric={!isImperial(config)}
+               position={config.map.controls.scale.position}
+             />
+           )}
+diff --git a/app/configurations/config.btp.js b/app/configurations/config.btp.js
+index 1c65500..c66934b 100644
+--- a/app/configurations/config.btp.js
++++ b/app/configurations/config.btp.js
+@@ -16,6 +16,19 @@ const DEFAULT_MAP_URL =
+ const STOP_MAP_URL =
+   process.env.STOP_MAP_URL ||
+   'http://localhost:8080/otp/routers/default/vectorTiles/stops,stations/';
++// Bikeshare station tiles are served by the same OpenTripPlanner endpoint as the stop tiles.
++// 'http://host/otp/routers/default/vectorTiles/stops,stations/' -> 'http://host/otp/routers/default/vectorTiles/'
++const VECTOR_TILES_URL = STOP_MAP_URL.replace(/[^/]+\/$/, '');
++// 'metric' or 'imperial'
++const DISTANCE_UNITS = process.env.DISTANCE_UNITS || 'metric';
++// Bikeshare networks. JSON object in the format of `cityBike.networks`,
++// keyed by the network id that OpenTripPlanner reports, e.g.
++// {"lyft_bay":{"enabled":true,"icon":"citybike","type":"citybike","name":{"en":"Bay Wheels"}}}
++const BIKESHARE_NETWORKS =
++  (process.env.BIKESHARE_NETWORKS &&
++    JSON.parse(process.env.BIKESHARE_NETWORKS)) ||
++  {};
++const HAS_BIKESHARE = Object.keys(BIKESHARE_NETWORKS).length > 0;
+ const OTP_TIMEOUT = parseInt(process.env.OTP_TIMEOUT, 10) || 20000;
+ 
+ const MIN_LAT = parseFloat(process.env.MIN_LAT) || 48.70792025947608;
+@@ -60,6 +73,12 @@ export default {
+       // http://localhost:8080/otp/routers/default/vectorTiles/stops,stations/{z}/{x}/{y}.pbf
+       default: STOP_MAP_URL,
+     },
++    RENTAL_STATION_MAP: {
++      default: `${VECTOR_TILES_URL}rentalStations/`,
++    },
++    REALTIME_RENTAL_STATION_MAP: {
++      default: `${VECTOR_TILES_URL}realtimeRentalStations/`,
++    },
+   },
+ 
+   // TODO: The "Cookie settings" button does not work as `renew` is undefined. See `window.CookieConsent.renew`.
+@@ -115,11 +134,19 @@ export default {
+ 
+     // Controls the BICYCLE_RENT OTP mode. See "modeToOTP" in config.default.js
+     citybike: {
+-      availableForSelection: false,
+-      defaultValue: false, // always false
++      availableForSelection: HAS_BIKESHARE,
++      // Bikeshare is opt-in: the user enables a network in the settings.
++      defaultValue: false,
+     },
+   },
+ 
++  cityBike: {
++    networks: BIKESHARE_NETWORKS,
++  },
++
++  // Show distances in miles/feet and speeds in mph.
++  imperialEnabled: DISTANCE_UNITS === 'imperial' ? 'always' : false,
++
+   // TODO: GTFS-RT required?
+   vehicles: false,
+   showVehiclesOnStopPage: true,
+diff --git a/app/util/browser.js b/app/util/browser.js
+index 32991a2..7c0beef 100644
+--- a/app/util/browser.js
++++ b/app/util/browser.js
+@@ -31,15 +31,21 @@ export const isSafari =
+ export const isSamsungBrowser =
+   isBrowser && navigator.userAgent.match(/SamsungBrowser/) != null;
+ const isIe = isBrowser && navigator.userAgent.match(/Trident/) != null;
++// config.imperialEnabled:
++//   false    - always metric
++//   true     - imperial for browsers set to US English, metric otherwise
++//   'always' - always imperial
+ export const isImperial = config => {
+-  if (
+-    config.imperialEnabled &&
+-    (String(navigator.userLanguage).toLowerCase() === 'en-us' ||
+-      String(navigator.language).toLowerCase() === 'en-us')
+-  ) {
++  if (!config || !config.imperialEnabled) {
++    return false;
++  }
++  if (config.imperialEnabled === 'always') {
+     return true;
+   }
+-  return false;
++  const nav = typeof navigator !== 'undefined' ? navigator : {};
++  return [nav.userLanguage, nav.language].some(
++    language => String(language).toLowerCase() === 'en-us',
++  );
+ };
+ 
+ // Returns true if user is using unsupported browser
+diff --git a/app/util/geo-utils.js b/app/util/geo-utils.js
+index f152e59..5bc771d 100644
+--- a/app/util/geo-utils.js
++++ b/app/util/geo-utils.js
+@@ -62,7 +62,11 @@ export function displayImperialDistance(meters) {
+   if (feet < 1000) {
+     return `${Math.round(feet / 50) * 50} ft`; // fifty feet
+   }
+-  return `${Math.round(feet / 528) / 10} mi`; // tenth of a mile
++  const miles = meters / 1609.344;
++  if (miles >= 100) {
++    return `${Math.round(miles)} mi`;
++  }
++  return `${(Math.round(miles * 10) / 10).toFixed(1)} mi`; // tenth of a mile
+ }
+ 
+ /**

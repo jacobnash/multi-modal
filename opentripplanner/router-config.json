@@ -69,6 +69,24 @@
       "maxZoom": 20,
       "minZoom": 12,
       "cacheMaxSeconds": 86400
+    },
+    // Bikeshare stations for the map. Digitransit UI requests "rentalStations"
+    // when zoomed out and "realtimeRentalStations" (with availability) when zoomed in.
+    {
+      "name": "rentalStations",
+      "type": "VehicleRentalStation",
+      "mapper": "Digitransit",
+      "maxZoom": 20,
+      "minZoom": 12,
+      "cacheMaxSeconds": 600
+    },
+    {
+      "name": "realtimeRentalStations",
+      "type": "VehicleRentalStation",
+      "mapper": "DigitransitRealtime",
+      "maxZoom": 20,
+      "minZoom": 12,
+      "cacheMaxSeconds": 60
     }
   ]
 }
