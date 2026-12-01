@@ -41,6 +41,17 @@
     }
   },
 
+  // Real-time data sources.
+  "updaters": [
+    {
+      // Bay Wheels (Lyft) bikeshare: stations and free-floating bikes.
+      "type": "vehicle-rental",
+      "sourceType": "gbfs",
+      "url": "https://gbfs.lyft.com/gbfs/2.3/bay/gbfs.json",
+      "frequency": "1m"
+    }
+  ],
+
   // See otp-config.json SandboxAPIMapboxVectorTilesApi
   "vectorTileLayers": [
     {

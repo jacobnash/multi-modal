@@ -32,10 +32,10 @@
     // Enable endpoint for graph updaters status.
     // The GraphUpdater interface is e.g. implemented by GtfsRealtimeAlertsUpdater.
     // If no real time updaes are configured, this can be disabled.
-    "APIUpdaterStatus": false,
+    "APIUpdaterStatus": true,
 
     // Enable the bike rental endpoint.
-    "APIBikeRental": false,
+    "APIBikeRental": true,
     // Floating bike routing.
     // A rented floating bike or scooter can be dropped off at any street.
     // https://github.com/opentripplanner/OpenTripPlanner/pull/3370

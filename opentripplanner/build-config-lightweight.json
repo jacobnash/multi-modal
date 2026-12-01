@@ -16,6 +16,6 @@
     "ref:findr"
   ],
   "osmDefaults": {
-    "osmTagMapping": "germany"
+    "osmTagMapping": "default"
   }
 }

@@ -55,11 +55,11 @@
     // The timezone used to resolve opening hours in OSM data.
     // If this is not specified, the following warning is printed during build:
     //   WARN (OpenStreetMapProvider.java:134) Missing time zone for OSM source file - time-restricted entities will not be created
-    "timeZone": "Europe/Berlin",
+    "timeZone": "America/Los_Angeles",
     // TODO: Make this configurable via .env
     // The named set of mapping rules applied when parsing OSM tags.
     // default | norway | uk | finland | germany | atlanta | houston | portland
-    "osmTagMapping": "germany"
+    "osmTagMapping": "default"
   },
 
   // TODO: add DEM/GeoTIFF to pipeline
@@ -70,7 +70,8 @@
   "multiThreadElevationCalculations": true,
   // Precompute geoid difference values at a more granular level
   // to match end users' intuitive understanding of elevation.
-  "includeEllipsoidToGeoidDifference": true,
+  // Copernicus GLO-30 heights are already relative to the geoid (EGM2008), so no correction is needed.
+  "includeEllipsoidToGeoidDifference": false,
   // By default, OTP expects the elevation data to use metres. However, by setting elevationUnitMultiplier in build-config.json, it is possible to define a multiplier that converts the elevation values from some other unit to metres.
 //  "demDefaults": {
 //    "elevationUnitMultiplier": 0.1
