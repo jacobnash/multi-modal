@@ -74,7 +74,9 @@ build-pelias-import: clean-pelias-import
 	  jq --argjson wof_ids "$${WOF_IDS}" '. | .imports.whosonfirst.importPlace=$$wof_ids' <<< "$${pelias_json}" > "$${PELIAS_BUILD_DIR}/pelias.json"; \
 	fi
 
-	sudo install --directory -m755 -o1000 -g1000 "$${PELIAS_BUILD_DIR}/data/" "$${PELIAS_BUILD_DIR}/data/"{elasticsearch,openstreetmap,gtfs}
+	# World-writable: the import containers run as different users
+	# (Elasticsearch and polylines-gen as UID 1000, current Pelias images as UID 1001).
+	sudo install --directory -m777 -o1000 -g1000"$${PELIAS_BUILD_DIR}/data/" "$${PELIAS_BUILD_DIR}/data/"{elasticsearch,openstreetmap,gtfs}
 
 	sudo docker compose $(COMPOSE_ARGS) -f build-pelias.yml up -d --wait elasticsearch
 	sudo docker compose $(COMPOSE_ARGS) -f build-pelias.yml run --rm schema ./bin/create_index

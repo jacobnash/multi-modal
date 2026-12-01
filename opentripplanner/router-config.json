@@ -9,14 +9,13 @@
 //   https://github.com/HSLdevcom/OpenTripPlanner-data-container/blob/v3/router-finland/router-config.json
 
 {
-  // The maximum time a street routing request is allowed to take before returning a timeout.
-  "streetRoutingTimeout": "8s",
-
   // The default parameters for the routing query.
   "routingDefaults": {
     // A multiplier for how bad walking is, compared to being in transit for equal lengths of time.
     // See also: https://docs.opentripplanner.org/en/dev-2.x/OTP2-MigrationGuide/?h=maxwalkdistance#parameters-missing-in-otp2-but-intended-to-be-reintroduced
-    "walkRelutance": 1.25
+    "walkReluctance": 1.25,
+    // The maximum time a street routing request is allowed to take before returning a timeout.
+    "streetRoutingTimeout": "8s"
 
     // https://docs.opentripplanner.org/en/dev-2.x/RouteRequest/#rd_maxDirectStreetDuration
     // "maxDirectStreetDuration": "PT4H"

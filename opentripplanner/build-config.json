@@ -13,9 +13,9 @@
   // Whether we should create car P+R stations from OSM data.
   "staticParkAndRide": true,
   // Visibility calculations for an area will not be done if there are more nodes than this limit.
-  "maxAreaNodes": 10000,
+  "maxAreaNodes": 500,
   // Transfers up to this duration with the default walk speed value will be pre-calculated and included in the Graph.
-  "maxTransferDurationSeconds": 3600,
+  "maxTransferDuration": "30m",
   // This field is used for mapping routes geometry shapes. It determines max distance between shape points and their stop sequence. If mapper cannot find any stops within this radius it will default to simple stop-to-stop geometry instead.
   "maxStopToShapeSnapDistance": 300,
   // Limit the import of transit services to the given START date.

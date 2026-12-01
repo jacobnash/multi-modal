@@ -10,7 +10,7 @@
   "otpFeatures" : {
     // https://docs.opentripplanner.org/en/dev-2.x/sandbox/LegacyGraphQLApi
     // This is a copy of HSL's GraphQL API used by the Digitransit project. The API is used to run OTP2 together with the digitransit-ui.
-    "SandboxAPILegacyGraphQLApi": true,
+    "GtfsGraphQlApi": true,
     // https://docs.opentripplanner.org/en/dev-2.x/sandbox/MapboxVectorTilesApi/
     // This API produces Mapbox vector tiles, which are used by eg. Digitransit-ui to show information about public transit entities on the map.
     //
