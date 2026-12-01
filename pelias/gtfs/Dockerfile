@@ -16,6 +16,11 @@ WORKDIR ${WORKDIR}
 ARG DOCKERFILE_PELIAS_GTFS=https://github.com/HSLdevcom/pelias-gtfs
 RUN git clone --single-branch ${DOCKERFILE_PELIAS_GTFS} ${WORKDIR}
 
+# pelias-gtfs depends on a package that is fetched from a git repository over SSH.
+# Current npm versions refuse git dependencies by default, and there is no SSH key in the build.
+ENV NPM_CONFIG_ALLOW_GIT=all
+RUN git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+
 # Manually install a recent version of wof-admin-lookup.
 # Otherwise, a later `npm install` fails as it pulls very outdated npm modules.
 # TODO: Remove this "dirty fix"
