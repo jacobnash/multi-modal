@@ -53,4 +53,29 @@ Then open:
 
 ## Status
 
-See [STATUS.md](STATUS.md) for what has been built and verified, and what is still open.
+Built and run once, on 2026-12-01, with **BART's public GTFS feed standing in for the 511 regional feed** (no 511 key was available in the build session). Everything below marked done was observed on that build.
+
+Verified:
+
+- [x] OSM extract download, crop to the bounding box and tag filter
+- [x] USGS 3DEP elevation download and merge (8 tiles, one ocean tile skipped)
+- [x] OpenTripPlanner 2.4.0 graph build: about 24 minutes with `JAVA_BUILD_OPTS=-Xmx10G` on a 16 GB machine, no out-of-memory
+- [x] Bay Wheels GBFS updater on OTP 2.4.0: 661 stations loaded
+- [x] Who's On First ID `85688637` is California; download and import work
+- [x] Pelias import: about 1.25 M addresses, 172 k venues, 101 k streets, plus GTFS stops and stations
+- [x] Background map build (needs tilemaker 2.4.0, see `tilemaker/Dockerfile`)
+- [x] Digitransit UI build
+- [x] All nine containers start healthy, so all `HEALTHCHECK_*` values in `.env` pass (with BART data)
+- [x] Geocoding "Embarcadero", "Potrero Hill" and a street address
+- [x] Routing by own bike, own bike + BART, and Bay Wheels + BART, through the OTP API and the web UI
+
+Still open:
+
+- [ ] Run `./scripts/fetch-gtfs.sh` with a 511 key and rebuild. Never run so far.
+- [ ] Confirm `HEALTHCHECK_OPENTRIPPLANNER` (`Bay Area Rapid Transit`) and `HEALTHCHECK_API_RESPONSE` (`"name":"Embarcadero"`) against the 511 feed with `./scripts/suggest-healthchecks.sh`. 511 may spell them differently.
+- [ ] Check `bikes_allowed` in the 511 feed (the same script prints it per agency and route type). If Muni Metro, streetcars or cable cars are not marked `2`, they need a per-route fix; the upstream GTFS modification tool can only set the value for all trips at once.
+- [ ] Memory with the full regional feed. If the graph build runs out of memory, raise `JAVA_BUILD_OPTS`, or set `GTFS_FILTER=true`.
+- [ ] Caltrain, Muni, bus and ferry routing (not in the BART stand-in feed).
+- [ ] `make build` and `make start` as single commands. The steps were run one by one with the same commands.
+- [ ] `download.geofabrik.de` was unreachable from the build environment, so the Geofabrik alternative in `.env` is untested.
+- [ ] The web UI has no bikeshare toggle and no per-operator filter (it filters by vehicle type), and shows distances in kilometres. Bay Wheels works in the routing API only.
