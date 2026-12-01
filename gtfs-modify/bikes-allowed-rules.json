@@ -1,0 +1,15 @@
+{
+  "_comment": [
+    "Rules for trips whose bikes_allowed is missing or 0 (unknown). Explicit 1/2 values in the feed are never changed.",
+    "OpenTripPlanner treats unknown as 'no bikes', so without this most buses and ferries would be unusable with a bike.",
+    "The first matching rule wins. route_types are GTFS route_type numbers:",
+    "0 tram/light rail, 1 subway, 2 rail, 3 bus, 4 ferry, 5 cable car.",
+    "agency is matched against agency_name; omit it to match every agency."
+  ],
+  "rules": [
+    {"agency": "San Francisco Municipal Transportation Agency", "route_types": [0, 5], "bikes_allowed": 2,
+     "reason": "Muni Metro, historic streetcars and cable cars do not take bikes"},
+    {"route_types": [2, 3, 4], "bikes_allowed": 1,
+     "reason": "Rail, buses (front racks) and ferries take bikes"}
+  ]
+}
