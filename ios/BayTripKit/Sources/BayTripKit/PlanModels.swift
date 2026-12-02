@@ -43,6 +43,17 @@ public struct Itinerary: Decodable, Equatable, Sendable {
     public let elevationLost: Double?
     public let legs: [Leg]
 
+    public init(startTime: Double, endTime: Double, duration: Double, walkDistance: Double? = nil,
+                elevationGained: Double? = nil, elevationLost: Double? = nil, legs: [Leg]) {
+        self.startTime = startTime
+        self.endTime = endTime
+        self.duration = duration
+        self.walkDistance = walkDistance
+        self.elevationGained = elevationGained
+        self.elevationLost = elevationLost
+        self.legs = legs
+    }
+
     public var startDate: Date { Date(timeIntervalSince1970: startTime / 1000) }
     public var endDate: Date { Date(timeIntervalSince1970: endTime / 1000) }
 }
