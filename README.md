@@ -119,7 +119,7 @@ On a server this can run from cron, for example at 3 am on the first of each mon
 
 ## Status
 
-Last built and checked on 2026-12-02 with the 511 regional feed (41 agencies, 21,638 stops). `make smoke-test` passed all 25 checks, and the UI features were exercised in a headless browser.
+Last built and checked on 2026-12-02 with the 511 regional feed (41 agencies, 21,638 stops). `make smoke-test` passed all 26 checks, and the UI features were exercised in a headless browser.
 
 Verified:
 
@@ -137,6 +137,7 @@ Verified:
 - [x] Routing: own bike; bike + Caltrain; bike + Muni bus + BART; bike + ferry; cable car; Bay Wheels dock to dock; Stern Grove to 1825 S Grant St in San Mateo by Muni bus + BART + Caltrain
 - [x] With a bike, Embarcadero to West Portal avoids Muni Metro (BART + bus instead); on foot the same trip uses the L and M lines
 - [x] Leg swap, through the API and the web UI: Stern Grove to San Mateo drops from 88 to 45 minutes with "drive to Millbrae", 75 minutes with "bike to Daly City BART"
+- [x] Fares: 74 engine tests against the feed (every BART station pair, Caltrain zones, Muni transfers, Clipper credits, ferries); Stern Grove to San Mateo by Muni, BART and Caltrain shows $12.20 cash, $12.05 Clipper in the list and per leg
 - [x] Live arrivals: about 72% of 511's trip updates apply; departures show real delays
 - [x] Web UI: mode switches including cable car, operator switches (switching Muni off removes Muni lines), Bay Wheels switch and docks with live bike counts on the map, regular bike / e-bike choice, miles and feet, site name
 
