@@ -1,0 +1,60 @@
+// NOT YET COMPILED: this SwiftUI layer was written without Xcode (see ios/README.md,
+// "First build checklist"). All logic lives in the BayTripKit package, which is tested.
+
+import BayTripAppModel
+import BayTripKit
+import SwiftUI
+
+@main
+@MainActor
+struct BayTripApp: App {
+    @State private var model: TripPlannerModel
+
+    init() {
+        _model = State(initialValue: TripPlannerModel(
+            configuration: .bundled(),
+            location: DeviceLocation(),
+            store: UserDefaultsStore()))
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(model)
+        }
+    }
+}
+
+/// The screens that are pushed on top of the search form.
+enum Screen: Hashable {
+    case results
+    /// Index into `TripPlannerModel.itineraries`.
+    case itinerary(Int)
+}
+
+@MainActor
+struct RootView: View {
+    @Environment(TripPlannerModel.self) private var model
+    @State private var path: [Screen] = []
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            SearchView {
+                path = [.results]
+                Task { await model.plan() }
+            }
+            .navigationDestination(for: Screen.self) { screen in
+                switch screen {
+                case .results:
+                    ResultsView()
+                case .itinerary(let index):
+                    ItineraryDetailView(index: index) { swap in
+                        // As in the web UI: back to the list, which shows the adjusted trip and the banner.
+                        path = [.results]
+                        Task { await model.apply(swap) }
+                    }
+                }
+            }
+        }
+    }
+}
