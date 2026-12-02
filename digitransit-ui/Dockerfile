@@ -1,6 +1,8 @@
 # Digitransit UI (the BikeTripPlanner fork) with the changes in bay-area.patch:
 # - bikeshare networks configurable with BIKESHARE_NETWORKS, including stations on the map
 # - distances in miles/feet and speeds in mph with DISTANCE_UNITS=imperial
+# - transit operators that can be switched off, configurable with OPERATOR_FILTERS
+# - cable cars as a transport mode, and labels that fit the Bay Area
 #
 # Apart from the first stage and the two new arguments, this follows the
 # Dockerfile of the fork.
@@ -71,6 +73,15 @@ ENV DISTANCE_UNITS=${DISTANCE_UNITS}
 # JSON object of bikeshare networks, keyed by the network id that OpenTripPlanner reports.
 ARG BIKESHARE_NETWORKS='{}'
 ENV BIKESHARE_NETWORKS=${BIKESHARE_NETWORKS}
+
+# JSON array of transit operators that can be switched off in the trip settings.
+ARG OPERATOR_FILTERS='[]'
+ENV OPERATOR_FILTERS=${OPERATOR_FILTERS}
+
+ARG APP_TITLE=BikeTripPlanner
+ENV APP_TITLE=${APP_TITLE}
+ARG APP_DESCRIPTION='Plan trips with bike & transit'
+ENV APP_DESCRIPTION=${APP_DESCRIPTION}
 
 ARG PORT=8080
 ENV PORT=${PORT}

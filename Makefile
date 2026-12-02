@@ -98,6 +98,14 @@ build-pelias-import: clean-pelias-import
 build-images:
 	sudo docker compose $(COMPOSE_ARGS) build $(DOCKER_BUILD_ARGS)
 
+.PHONY: gtfs
+gtfs:  ## Download the 511 regional GTFS feed (needs API_511_KEY).
+	./scripts/fetch-gtfs.sh
+
+.PHONY: smoke-test
+smoke-test:  ## Check routing, geocoding, map and UI of the running instance.
+	./scripts/smoke-test.sh
+
 .PHONY: test
 test: start  ## Test the built Docker images.
 	${MAKE} stop

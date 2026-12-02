@@ -258,6 +258,9 @@ services:
         MIN_ZOOM: ${MIN_ZOOM:?}
         DISTANCE_UNITS: ${DISTANCE_UNITS:-metric}
         BIKESHARE_NETWORKS: ${BIKESHARE_NETWORKS:-{}}
+        OPERATOR_FILTERS: ${OPERATOR_FILTERS:-[]}
+        APP_TITLE: ${APP_TITLE:-BikeTripPlanner}
+        APP_DESCRIPTION: ${APP_DESCRIPTION:-Plan trips with bike & transit}
     restart: 'no'
     environment:
       OTP_URL: http://localhost:8080/otp/routers/default/

@@ -22,8 +22,9 @@ def main():
 
     agencies = {r.get("agency_id", ""): r["agency_name"] for r in rows(z, "agency.txt")}
     print(f"== {len(agencies)} agencies (HEALTHCHECK_OPENTRIPPLANNER must be one agency_name, exactly)")
-    for name in sorted(agencies.values()):
-        print(f"   {name}")
+    print("   agency_id  agency_name   (OPERATOR_FILTERS in .env uses the id as \"1:<agency_id>\")")
+    for agency_id, name in sorted(agencies.items(), key=lambda kv: kv[1].lower()):
+        print(f"   {agency_id:<10} {name}")
 
     lats, lons, stations = [], [], []
     for r in rows(z, "stops.txt"):
