@@ -1,0 +1,93 @@
+{
+ "request": {
+  "fromPlace": "Stern Grove::37.7362,-122.4788",
+  "toPlace": "1825 South Grant Street, San Mateo::37.553958,-122.30001",
+  "date": "2026-12-03",
+  "time": "08:30:00",
+  "arriveBy": false,
+  "numItineraries": 3,
+  "modes": [
+   {
+    "mode": "BICYCLE"
+   }
+  ],
+  "bikeSpeed": 6.94,
+  "optimize": "TRIANGLE",
+  "triangle": {
+   "safetyFactor": 0.5,
+   "slopeFactor": 0.1,
+   "timeFactor": 0.4
+  }
+ },
+ "response": {
+  "data": {
+   "plan": {
+    "routingErrors": [],
+    "itineraries": [
+     {
+      "startTime": 1796315400000,
+      "endTime": 1796322291000,
+      "duration": 6891,
+      "walkDistance": 31141.42,
+      "elevationGained": 535.54,
+      "elevationLost": 610.83,
+      "legs": [
+       {
+        "mode": "BICYCLE",
+        "startTime": 1796315400000,
+        "endTime": 1796322291000,
+        "duration": 6891.0,
+        "distance": 31141.42,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "Stern Grove",
+         "lat": 37.7362,
+         "lon": -122.4788,
+         "stop": null,
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "1825 South Grant Street, San Mateo",
+         "lat": 37.553958,
+         "lon": -122.30001,
+         "stop": null,
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 1086,
+         "points": "gjieFvspjVFBB?@@BABA@ABC@C@ODU@@@@ZJRF@EBGBGDGDIBI@I?I?I?I?I...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 5.42,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "SOUTH",
+          "streetName": "steps",
+          "lat": 37.7362093,
+          "lon": -122.4788334
+         },
+         {
+          "distance": 402.96,
+          "relativeDirection": "SLIGHTLY_LEFT",
+          "absoluteDirection": "SOUTH",
+          "streetName": "path",
+          "lat": 37.7361633,
+          "lon": -122.4788539
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

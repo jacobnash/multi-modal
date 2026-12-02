@@ -116,7 +116,8 @@ publish:  ## Upload Docker images to container registry.
 
 .PHONY: start
 start: stop  ## (Re-)Start local BikeTripPlanner instance.
-	sudo docker compose $(COMPOSE_ARGS) up -d --wait
+	# API_511_KEY is passed on for live arrival times; sudo would drop it otherwise.
+	sudo --preserve-env=API_511_KEY docker compose $(COMPOSE_ARGS) up -d --wait
 
 .PHONY: stop
 stop:  ## Stop local BikeTripPlanner instance.

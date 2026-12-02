@@ -1,0 +1,173 @@
+{
+ "query": "{ agencies { gtfsId name } }",
+ "response": {
+  "data": {
+   "agencies": [
+    {
+     "gtfsId": "1:3D",
+     "name": "Tri Delta Transit"
+    },
+    {
+     "gtfsId": "1:CT",
+     "name": "Caltrain"
+    },
+    {
+     "gtfsId": "1:TF",
+     "name": "Treasure Island Ferry"
+    },
+    {
+     "gtfsId": "1:PE",
+     "name": "Petaluma Transit"
+    },
+    {
+     "gtfsId": "1:PG",
+     "name": "Presidio Go"
+    },
+    {
+     "gtfsId": "1:VN",
+     "name": "VINE Transit"
+    },
+    {
+     "gtfsId": "1:BA",
+     "name": "Bay Area Rapid Transit"
+    },
+    {
+     "gtfsId": "1:ST",
+     "name": "SolTrans"
+    },
+    {
+     "gtfsId": "1:SS",
+     "name": "City of South San Francisco"
+    },
+    {
+     "gtfsId": "1:EE",
+     "name": "Emery Express"
+    },
+    {
+     "gtfsId": "1:CC",
+     "name": "County Connection"
+    },
+    {
+     "gtfsId": "1:GG",
+     "name": "Golden Gate Transit"
+    },
+    {
+     "gtfsId": "1:AC",
+     "name": "AC TRANSIT"
+    },
+    {
+     "gtfsId": "1:CE",
+     "name": "Altamont Corridor Express"
+    },
+    {
+     "gtfsId": "1:AF",
+     "name": "Angel Island Tiburon Ferry"
+    },
+    {
+     "gtfsId": "1:GP",
+     "name": "San Francisco Recreation and Parks"
+    },
+    {
+     "gtfsId": "1:MV",
+     "name": "MVgo"
+    },
+    {
+     "gtfsId": "1:EM",
+     "name": "Emery Go-Round"
+    },
+    {
+     "gtfsId": "1:CM",
+     "name": "Commute.org Shuttles"
+    },
+    {
+     "gtfsId": "1:VC",
+     "name": "Vacaville City Coach"
+    },
+    {
+     "gtfsId": "1:AM",
+     "name": "Capitol Corridor Joint Powers Authority"
+    },
+    {
+     "gtfsId": "1:WH",
+     "name": "Livermore Amador Valley Transit Authority"
+    },
+    {
+     "gtfsId": "1:SC",
+     "name": "VTA"
+    },
+    {
+     "gtfsId": "1:SF",
+     "name": "San Francisco Municipal Transportation Agency"
+    },
+    {
+     "gtfsId": "1:SE",
+     "name": "Solano Transportation Authority"
+    },
+    {
+     "gtfsId": "1:MB",
+     "name": "Mission Bay TMA"
+    },
+    {
+     "gtfsId": "1:MA",
+     "name": "Marin Transit"
+    },
+    {
+     "gtfsId": "1:SI",
+     "name": "SFO Airport"
+    },
+    {
+     "gtfsId": "1:MC",
+     "name": "Mountain View Community Shuttle"
+    },
+    {
+     "gtfsId": "1:SL",
+     "name": "San Leandro LINKS"
+    },
+    {
+     "gtfsId": "1:SM",
+     "name": "SamTrans"
+    },
+    {
+     "gtfsId": "1:SO",
+     "name": "SONOMA"
+    },
+    {
+     "gtfsId": "1:GF",
+     "name": "Golden Gate Ferry"
+    },
+    {
+     "gtfsId": "1:SR",
+     "name": "SANTAROSA"
+    },
+    {
+     "gtfsId": "1:DE",
+     "name": "Dumbarton Express Consortium"
+    },
+    {
+     "gtfsId": "1:RV",
+     "name": "Rio Vista Delta Breeze"
+    },
+    {
+     "gtfsId": "1:FS",
+     "name": "FAST"
+    },
+    {
+     "gtfsId": "1:WC",
+     "name": "WestCat (Western Contra Costa)"
+    },
+    {
+     "gtfsId": "1:SB",
+     "name": "San Francisco Bay Ferry"
+    },
+    {
+     "gtfsId": "1:UC",
+     "name": "Union City Transit"
+    },
+    {
+     "gtfsId": "1:SA",
+     "name": "Sonoma-Marin Area Rail Transit"
+    }
+   ]
+  }
+ }
+}

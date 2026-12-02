@@ -3,6 +3,7 @@
 # - distances in miles/feet and speeds in mph with DISTANCE_UNITS=imperial
 # - transit operators that can be switched off, configurable with OPERATOR_FILTERS
 # - cable cars as a transport mode, and labels that fit the Bay Area
+# - regular bike or e-bike (BIKE_TYPES_ENABLED), changing one part of a trip (LEG_SWAP_ENABLED)
 #
 # Apart from the first stage and the two new arguments, this follows the
 # Dockerfile of the fork.
@@ -81,6 +82,10 @@ ENV OPERATOR_FILTERS=${OPERATOR_FILTERS}
 # 'true' offers a choice between regular bike and e-bike in the trip settings.
 ARG BIKE_TYPES_ENABLED=false
 ENV BIKE_TYPES_ENABLED=${BIKE_TYPES_ENABLED}
+
+# 'true' lets the rider change one part of a trip. Needs OTP_URL to point at trip-proxy.
+ARG LEG_SWAP_ENABLED=false
+ENV LEG_SWAP_ENABLED=${LEG_SWAP_ENABLED}
 
 ARG APP_TITLE=BikeTripPlanner
 ENV APP_TITLE=${APP_TITLE}

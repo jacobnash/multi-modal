@@ -1,0 +1,48 @@
+{
+ "query": "{ bikeRentalStations { stationId name lat lon bikesAvailable spacesAvailable capacity networks state } }",
+ "response": {
+  "data": {
+   "bikeRentalStations": [
+    {
+     "stationId": "ea3a94b3-f37e-4d32-afaf-e8bc1f89342f",
+     "name": "Funston Ave at Irving St",
+     "lat": 37.76393402521409,
+     "lon": -122.47065067291258,
+     "bikesAvailable": 4,
+     "spacesAvailable": 22,
+     "capacity": 27,
+     "networks": [
+      "lyft_bay"
+     ],
+     "state": "Station on"
+    },
+    {
+     "stationId": "a40fc1eb-e8e9-4d41-8f77-71365f0d9064",
+     "name": "Folsom St at 1st St",
+     "lat": 37.78711,
+     "lon": -122.39485,
+     "bikesAvailable": 4,
+     "spacesAvailable": 22,
+     "capacity": 27,
+     "networks": [
+      "lyft_bay"
+     ],
+     "state": "Station on"
+    },
+    {
+     "stationId": "9d5eb122-9e8b-49db-bf9c-a73c9e88c8d2",
+     "name": "Oakdale Ave at Phelps St",
+     "lat": 37.7370395,
+     "lon": -122.3944985,
+     "bikesAvailable": 6,
+     "spacesAvailable": 13,
+     "capacity": 19,
+     "networks": [
+      "lyft_bay"
+     ],
+     "state": "Station on"
+    }
+   ]
+  }
+ }
+}

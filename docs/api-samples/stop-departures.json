@@ -1,0 +1,95 @@
+{
+ "query": "{ stop(id: \"1:901901\") { gtfsId name lat lon stoptimesWithoutPatterns(numberOfDepartures: 4) { realtime realtimeState scheduledDeparture realtimeDeparture departureDelay serviceDay headsign trip { gtfsId route { shortName longName mode agency { name } } } } } }",
+ "response": {
+  "data": {
+   "stop": {
+    "gtfsId": "1:901901",
+    "name": "Daly City",
+    "lat": 37.70626,
+    "lon": -122.46892,
+    "stoptimesWithoutPatterns": [
+     {
+      "realtime": true,
+      "realtimeState": "UPDATED",
+      "scheduledDeparture": 21000,
+      "realtimeDeparture": 21084,
+      "departureDelay": 84,
+      "serviceDay": 1796198400,
+      "headsign": "San Francisco International Airport",
+      "trip": {
+       "gtfsId": "1:BA:1965120",
+       "route": {
+        "shortName": "Yellow-S",
+        "longName": "Antioch to SF Int'l Airport SFO/Millbrae",
+        "mode": "SUBWAY",
+        "agency": {
+         "name": "Bay Area Rapid Transit"
+        }
+       }
+      }
+     },
+     {
+      "realtime": true,
+      "realtimeState": "UPDATED",
+      "scheduledDeparture": 21540,
+      "realtimeDeparture": 21769,
+      "departureDelay": 229,
+      "serviceDay": 1796198400,
+      "headsign": "San Francisco International Airport",
+      "trip": {
+       "gtfsId": "1:BA:1965163",
+       "route": {
+        "shortName": "Yellow-S",
+        "longName": "Antioch to SF Int'l Airport SFO/Millbrae",
+        "mode": "SUBWAY",
+        "agency": {
+         "name": "Bay Area Rapid Transit"
+        }
+       }
+      }
+     },
+     {
+      "realtime": true,
+      "realtimeState": "UPDATED",
+      "scheduledDeparture": 22020,
+      "realtimeDeparture": 22163,
+      "departureDelay": 143,
+      "serviceDay": 1796198400,
+      "headsign": "SFO Airport / Millbrae",
+      "trip": {
+       "gtfsId": "1:BA:1965624",
+       "route": {
+        "shortName": "Red-S",
+        "longName": "Richmond to SF Int'l Airport SFO/Millbrae",
+        "mode": "SUBWAY",
+        "agency": {
+         "name": "Bay Area Rapid Transit"
+        }
+       }
+      }
+     },
+     {
+      "realtime": true,
+      "realtimeState": "UPDATED",
+      "scheduledDeparture": 22200,
+      "realtimeDeparture": 22284,
+      "departureDelay": 84,
+      "serviceDay": 1796198400,
+      "headsign": "San Francisco International Airport",
+      "trip": {
+       "gtfsId": "1:BA:1965121",
+       "route": {
+        "shortName": "Yellow-S",
+        "longName": "Antioch to SF Int'l Airport SFO/Millbrae",
+        "mode": "SUBWAY",
+        "agency": {
+         "name": "Bay Area Rapid Transit"
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}

@@ -75,6 +75,21 @@ for layer in rentalStations realtimeRentalStations; do
   check "map layer ${layer}" "$([ "${code}" = 200 ] && echo true || echo false)"
 done
 
+echo "Leg swap (trip-proxy)"
+PROXY="${TRIP_PROXY_URL:-http://localhost:8085}/otp/routers/default/index/graphql"
+swap="legswap:$(printf '%s' '{"a":{"name":"Stern Grove","lat":37.7362,"lon":-122.4788},"b":{"name":"Millbrae Caltrain","lat":37.600271,"lon":-122.386702,"stop":"1:70062"},"mode":"CAR"}' | base64 | tr -d '=\n' | tr '+/' '-_')"
+q='query($fromPlace:String!,$toPlace:String!,$date:String!,$time:String!,$modes:[TransportMode!],$pageCursor:String){plan(fromPlace:$fromPlace,toPlace:$toPlace,date:$date,time:$time,numItineraries:2,transportModes:$modes,pageCursor:$pageCursor){itineraries{startTime endTime legs{mode startTime endTime route{shortName}}}}}'
+vars="$(jq -n --arg c "$swap" --arg d "${DATE}" '{fromPlace:"Stern Grove::37.7362,-122.4788",toPlace:"1825 S Grant St::37.553958,-122.30001",date:$d,time:"08:30:00",modes:[{mode:"WALK"},{mode:"RAIL"},{mode:"SUBWAY"},{mode:"BUS"},{mode:"TRAM"}],pageCursor:$c}')"
+it="$(curl -sS -m 180 -X POST "${PROXY}" -H 'Content-Type: application/json' --data "$(jq -n --arg q "$q" --argjson v "$vars" '{query:$q,variables:$v}')" | jq -c '.data.plan.itineraries // []')"
+check "drive to Millbrae, then Caltrain: Stern Grove -> San Mateo" \
+  "$(jq -r 'any(.[]; .legs[0].mode == "CAR" and any(.legs[]; .mode == "RAIL"))' <<< "$it")"
+n="$(curl -sS -m 60 -X POST "${PROXY}" -H 'Content-Type: application/json' --data '{"query":"{agencies{name}}"}' | jq '.data.agencies | length')"
+check "other queries pass through the proxy" "$([ "${n:-0}" -ge 30 ] && echo true || echo false)"
+
+echo "Live arrivals"
+n="$(gql '{stop(id:"1:901901"){stoptimesWithoutPatterns(numberOfDepartures:20){realtime}}}' | jq '[.data.stop.stoptimesWithoutPatterns[] | select(.realtime)] | length')"
+if [ "${n:-0}" -gt 0 ]; then ok "511 live predictions are applied (${n} of the next 20 departures at Daly City BART)"; else printf '  --    %s\n' "no live predictions right now (needs API_511_KEY at start; none at night)"; fi
+
 echo "Geocoder"
 r="$(curl -sS -m 30 "${PELIAS}/v1/autocomplete?text=Embarcadero&focus.point.lat=37.7749&focus.point.lon=-122.4194")"
 check "\"Embarcadero\" finds a transit station" "$(jq -r 'any(.features[]; .properties.layer == "station")' <<< "$r")"

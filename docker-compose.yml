@@ -52,10 +52,31 @@ services:
         TIMEZONE: ${TIMEZONE:?}
         HEALTHCHECK_AGENCY_NAME: ${HEALTHCHECK_OPENTRIPPLANNER:?}
     restart: 'no'
+    environment:
+      # Used for the 511 real-time feed, see ./opentripplanner/router-config.json.
+      # Taken from the environment of the shell that starts the containers and
+      # never stored. Without it the planner runs on timetables only.
+      API_511_KEY: ${API_511_KEY:-}
     ports:
       - '127.0.0.1:8080:8080/tcp'
     networks:
       - proxy
+
+  # Reverse proxy in front of OpenTripPlanner that adds "leg swap":
+  # planning one part of a trip by a different mode. The UI talks to this.
+  trip-proxy:
+    build:
+      context: trip-proxy
+      args:
+        TIMEZONE: ${TIMEZONE:?}
+    restart: 'no'
+    ports:
+      - '127.0.0.1:8085:8080/tcp'
+    networks:
+      - proxy
+    depends_on:
+      opentripplanner:
+        condition: service_healthy
 
   #
   # GEOCODER
@@ -260,12 +281,14 @@ services:
         BIKESHARE_NETWORKS: ${BIKESHARE_NETWORKS:-{}}
         OPERATOR_FILTERS: ${OPERATOR_FILTERS:-[]}
         BIKE_TYPES_ENABLED: ${BIKE_TYPES_ENABLED:-false}
+        LEG_SWAP_ENABLED: ${LEG_SWAP_ENABLED:-false}
         APP_TITLE: ${APP_TITLE:-BikeTripPlanner}
         APP_DESCRIPTION: ${APP_DESCRIPTION:-Plan trips with bike & transit}
         FEEDBACK_URL: ${FEEDBACK_URL:-https://github.com/langbein-daniel/BikeTripPlanner/issues}
     restart: 'no'
     environment:
-      OTP_URL: http://localhost:8080/otp/routers/default/
+      # Via trip-proxy. Use port 8080 to talk to OpenTripPlanner directly (then set LEG_SWAP_ENABLED=false).
+      OTP_URL: http://localhost:8085/otp/routers/default/
       GEOCODING_BASE_URL: http://localhost:4000/v1
       DEFAULT_MAP_URL: http://localhost:7070/styles/bicycle/
       STOP_MAP_URL: http://localhost:8080/otp/routers/default/vectorTiles/stops,stations/
@@ -279,4 +302,6 @@ services:
       api:
         condition: service_healthy
       opentripplanner:
+        condition: service_healthy
+      trip-proxy:
         condition: service_healthy

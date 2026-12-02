@@ -1,0 +1,27 @@
+{
+  "request": "GET /v1/reverse?point.lat=37.7955&point.lon=-122.3937&size=1",
+  "response": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -122.393749,
+            37.795558
+          ]
+        },
+        "properties": {
+          "id": "node/11263551590",
+          "gid": "openstreetmap:venue:node/11263551590",
+          "layer": "venue",
+          "source": "openstreetmap",
+          "name": "Ferry Building Bike Rentals",
+          "label": "Ferry Building Bike Rentals, San Francisco, CA, USA",
+          "distance": 0.008
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+query Plan($fromPlace: String!, $toPlace: String!, $date: String!, $time: String!, $modes: [TransportMode!], $arriveBy: Boolean, $numItineraries: Int, $bikeSpeed: Float, $optimize: OptimizeType, $triangle: InputTriangle, $banned: InputBanned, $allowedVehicleRentalNetworks: [String], $pageCursor: String) {
+  plan(fromPlace: $fromPlace, toPlace: $toPlace, date: $date, time: $time, transportModes: $modes, arriveBy: $arriveBy, numItineraries: $numItineraries, bikeSpeed: $bikeSpeed, optimize: $optimize, triangle: $triangle, banned: $banned, allowedVehicleRentalNetworks: $allowedVehicleRentalNetworks, pageCursor: $pageCursor) {
+    routingErrors { code description }
+    itineraries {
+      startTime endTime duration walkDistance elevationGained elevationLost
+      legs {
+        mode startTime endTime duration distance realTime departureDelay arrivalDelay transitLeg rentedBike headsign
+        from { name lat lon stop { gtfsId code platformCode } bikeRentalStation { stationId name bikesAvailable spacesAvailable networks } }
+        to { name lat lon stop { gtfsId code platformCode } bikeRentalStation { stationId name bikesAvailable spacesAvailable networks } }
+        route { gtfsId shortName longName mode color textColor agency { gtfsId name } }
+        trip { gtfsId tripHeadsign bikesAllowed }
+        intermediateStops { name lat lon }
+        legGeometry { length points }
+        steps { distance relativeDirection absoluteDirection streetName lat lon }
+      }
+    }
+  }
+}

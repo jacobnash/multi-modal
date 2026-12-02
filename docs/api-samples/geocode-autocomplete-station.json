@@ -1,0 +1,68 @@
+{
+  "request": "GET /v1/autocomplete?text=Embarcadero&focus.point.lat=37.7749&focus.point.lon=-122.4194&size=3",
+  "response": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -122.39685,
+            37.79281
+          ]
+        },
+        "properties": {
+          "id": "GTFS:1:mtc:embarcadero-bart",
+          "gid": "gtfs1:station:GTFS:1:mtc:embarcadero-bart",
+          "layer": "station",
+          "source": "gtfs1",
+          "name": "Embarcadero BART",
+          "locality": "San Francisco",
+          "region_a": "CA",
+          "label": "Embarcadero BART, San Francisco, CA, USA"
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -122.396899,
+            37.792855
+          ]
+        },
+        "properties": {
+          "id": "node/2150077198",
+          "gid": "openstreetmap:venue:node/2150077198",
+          "layer": "venue",
+          "source": "openstreetmap",
+          "name": "Embarcadero",
+          "locality": "San Francisco",
+          "region_a": "CA",
+          "label": "Embarcadero, San Francisco, CA, USA"
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -122.400541,
+            37.793833
+          ]
+        },
+        "properties": {
+          "id": "way/32947500",
+          "gid": "openstreetmap:venue:way/32947500",
+          "layer": "venue",
+          "source": "openstreetmap",
+          "name": "Embarcadero Center West",
+          "locality": "San Francisco",
+          "region_a": "CA",
+          "label": "Embarcadero Center West, San Francisco, CA, USA"
+        }
+      }
+    ]
+  }
+}

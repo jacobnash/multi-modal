@@ -1,0 +1,52 @@
+{
+  "request": "GET /v1/autocomplete?text=1825%20s%20grant&focus.point.lat=37.55&focus.point.lon=-122.31&size=3",
+  "response": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -122.30018,
+            37.553964
+          ]
+        },
+        "properties": {
+          "id": "way/98683082",
+          "gid": "openstreetmap:address:way/98683082",
+          "layer": "address",
+          "source": "openstreetmap",
+          "name": "1825 South Grant Street",
+          "housenumber": "1825",
+          "street": "South Grant Street",
+          "locality": "San Mateo",
+          "region_a": "CA",
+          "label": "1825 South Grant Street, San Mateo, CA, USA"
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -122.299683,
+            37.554024
+          ]
+        },
+        "properties": {
+          "id": "node/6641591843",
+          "gid": "openstreetmap:venue:node/6641591843",
+          "layer": "venue",
+          "source": "openstreetmap",
+          "name": "1825 South Grant Street",
+          "housenumber": null,
+          "street": null,
+          "locality": "San Mateo",
+          "region_a": "CA",
+          "label": "1825 South Grant Street, San Mateo, CA, USA"
+        }
+      }
+    ]
+  }
+}

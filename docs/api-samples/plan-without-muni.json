@@ -1,0 +1,1049 @@
+{
+ "request": {
+  "fromPlace": "Stern Grove::37.7362,-122.4788",
+  "toPlace": "1825 South Grant Street, San Mateo::37.553958,-122.30001",
+  "date": "2026-12-03",
+  "time": "08:30:00",
+  "arriveBy": false,
+  "numItineraries": 3,
+  "modes": [
+   {
+    "mode": "WALK"
+   },
+   {
+    "mode": "BUS"
+   },
+   {
+    "mode": "TRAM"
+   },
+   {
+    "mode": "RAIL"
+   },
+   {
+    "mode": "SUBWAY"
+   },
+   {
+    "mode": "FERRY"
+   },
+   {
+    "mode": "CABLE_CAR"
+   }
+  ],
+  "banned": {
+   "agencies": "1:SF"
+  }
+ },
+ "response": {
+  "errors": [
+   {
+    "message": "Can't serialize value (/plan/itineraries[0]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
+    "path": [
+     "plan",
+     "itineraries",
+     0,
+     "legs",
+     1,
+     "trip",
+     "bikesAllowed"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException"
+    }
+   },
+   {
+    "message": "Can't serialize value (/plan/itineraries[0]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
+    "path": [
+     "plan",
+     "itineraries",
+     0,
+     "legs",
+     3,
+     "trip",
+     "bikesAllowed"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException"
+    }
+   },
+   {
+    "message": "Can't serialize value (/plan/itineraries[0]/legs[5]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
+    "path": [
+     "plan",
+     "itineraries",
+     0,
+     "legs",
+     5,
+     "trip",
+     "bikesAllowed"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException"
+    }
+   },
+   {
+    "message": "Can't serialize value (/plan/itineraries[1]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
+    "path": [
+     "plan",
+     "itineraries",
+     1,
+     "legs",
+     1,
+     "trip",
+     "bikesAllowed"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException"
+    }
+   },
+   {
+    "message": "Can't serialize value (/plan/itineraries[1]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
+    "path": [
+     "plan",
+     "itineraries",
+     1,
+     "legs",
+     3,
+     "trip",
+     "bikesAllowed"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException"
+    }
+   },
+   {
+    "message": "Can't serialize value (/plan/itineraries[1]/legs[5]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
+    "path": [
+     "plan",
+     "itineraries",
+     1,
+     "legs",
+     5,
+     "trip",
+     "bikesAllowed"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException"
+    }
+   },
+   {
+    "message": "Can't serialize value (/plan/itineraries[2]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
+    "path": [
+     "plan",
+     "itineraries",
+     2,
+     "legs",
+     1,
+     "trip",
+     "bikesAllowed"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException"
+    }
+   },
+   {
+    "message": "Can't serialize value (/plan/itineraries[2]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
+    "path": [
+     "plan",
+     "itineraries",
+     2,
+     "legs",
+     3,
+     "trip",
+     "bikesAllowed"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException"
+    }
+   }
+  ],
+  "data": {
+   "plan": {
+    "routingErrors": [],
+    "itineraries": [
+     {
+      "startTime": 1796315906000,
+      "endTime": 1796323180000,
+      "duration": 7274,
+      "walkDistance": 2589.57,
+      "elevationGained": 41.87,
+      "elevationLost": 29.97,
+      "legs": [
+       {
+        "mode": "WALK",
+        "startTime": 1796315906000,
+        "endTime": 1796317200000,
+        "duration": 1294.0,
+        "distance": 1367.14,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "Stern Grove",
+         "lat": 37.7362,
+         "lon": -122.4788,
+         "stop": null,
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "19th Ave & Winston Dr",
+         "lat": 37.7263,
+         "lon": -122.47519,
+         "stop": {
+          "gtfsId": "1:331006",
+          "code": "331006",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 132,
+         "points": "gjieFvspjVFBB?@@BABA@ABC@C@ODU@@@@ZJRF@EBGBGDGDIBI@I?I?I?I?I...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 408.38,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "SOUTH",
+          "streetName": "steps",
+          "lat": 37.7362093,
+          "lon": -122.4788334
+         },
+         {
+          "distance": 10.26,
+          "relativeDirection": "LEFT",
+          "absoluteDirection": "EAST",
+          "streetName": "Sloat Boulevard",
+          "lat": 37.7347347,
+          "lon": -122.4754251
+         }
+        ]
+       },
+       {
+        "mode": "BUS",
+        "startTime": 1796317200000,
+        "endTime": 1796318640000,
+        "duration": 1440.0,
+        "distance": 8462.05,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": true,
+        "rentedBike": null,
+        "headsign": "South SF BART",
+        "from": {
+         "name": "19th Ave & Winston Dr",
+         "lat": 37.7263,
+         "lon": -122.47519,
+         "stop": {
+          "gtfsId": "1:331006",
+          "code": "331006",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Colma BART-Bay B3",
+         "lat": 37.68463,
+         "lon": -122.46561,
+         "stop": {
+          "gtfsId": "1:333510",
+          "code": "333510",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": {
+         "gtfsId": "1:SM:122",
+         "shortName": "122",
+         "longName": "South SF BART - Stonestown/SF State",
+         "mode": "BUS",
+         "color": null,
+         "textColor": null,
+         "agency": {
+          "gtfsId": "1:SM",
+          "name": "SamTrans"
+         }
+        },
+        "trip": {
+         "gtfsId": "1:SM:15756213-156-Blocks-Weekday-50",
+         "tripHeadsign": "South SF BART",
+         "bikesAllowed": null
+        },
+        "intermediateStops": [
+         {
+          "name": "280 Buckingham Way",
+          "lat": 37.72717,
+          "lon": -122.48004
+         },
+         {
+          "name": "Lake Merced Blvd & Font Blvd",
+          "lat": 37.72421,
+          "lon": -122.48523
+         }
+        ],
+        "legGeometry": {
+         "length": 312,
+         "points": "klgeFd|ojVN?~A@?x@@P@PHLJPV`@DP@P?PALERINMRWXc@f@OTEJAFCLG^A...(truncated)"
+        },
+        "steps": []
+       },
+       {
+        "mode": "WALK",
+        "startTime": 1796318640000,
+        "endTime": 1796318825000,
+        "duration": 185.0,
+        "distance": 69.97,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "Colma BART-Bay B3",
+         "lat": 37.68463,
+         "lon": -122.46561,
+         "stop": {
+          "gtfsId": "1:333510",
+          "code": "333510",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Colma",
+         "lat": 37.68464,
+         "lon": -122.46617,
+         "stop": {
+          "gtfsId": "1:906101",
+          "code": "906101",
+          "platformCode": "1"
+         },
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 14,
+         "points": "}g_eF`anjV????]l@A@KPHJFFBB@@FF@@HHA?...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 38.03,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "NORTHWEST",
+          "streetName": "service road",
+          "lat": 37.6846321,
+          "lon": -122.4656077
+         },
+         {
+          "distance": 31.95,
+          "relativeDirection": "LEFT",
+          "absoluteDirection": "SOUTHWEST",
+          "streetName": "path",
+          "lat": 37.6848574,
+          "lon": -122.4659328
+         }
+        ]
+       },
+       {
+        "mode": "SUBWAY",
+        "startTime": 1796319000000,
+        "endTime": 1796320080000,
+        "duration": 1080.0,
+        "distance": 13107.13,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": true,
+        "rentedBike": null,
+        "headsign": "SFO Airport / Millbrae",
+        "from": {
+         "name": "Colma",
+         "lat": 37.68464,
+         "lon": -122.46617,
+         "stop": {
+          "gtfsId": "1:906101",
+          "code": "906101",
+          "platformCode": "1"
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Millbrae (Caltrain Transfer Platform)",
+         "lat": 37.6002,
+         "lon": -122.38684,
+         "stop": {
+          "gtfsId": "1:906403",
+          "code": "906403",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": {
+         "gtfsId": "1:BA:Red-S",
+         "shortName": "Red-S",
+         "longName": "Richmond to SF Int'l Airport SFO/Millbrae",
+         "mode": "SUBWAY",
+         "color": "FF0000",
+         "textColor": "FFFFFF",
+         "agency": {
+          "gtfsId": "1:BA",
+          "name": "Bay Area Rapid Transit"
+         }
+        },
+        "trip": {
+         "gtfsId": "1:BA:1965634",
+         "tripHeadsign": "Millbrae",
+         "bikesAllowed": null
+        },
+        "intermediateStops": [
+         {
+          "name": "South San Francisco",
+          "lat": 37.66444,
+          "lon": -122.44425
+         },
+         {
+          "name": "San Bruno",
+          "lat": 37.63772,
+          "lon": -122.41638
+         }
+        ],
+        "legGeometry": {
+         "length": 223,
+         "points": "ch_eFldnjVBIfAgBjAeBfAeBjAgBdAgBfAgBhAeBnA_BpAyAvAsAxAoAvAsA...(truncated)"
+        },
+        "steps": []
+       },
+       {
+        "mode": "WALK",
+        "startTime": 1796320080000,
+        "endTime": 1796320244000,
+        "duration": 164.0,
+        "distance": 75.83,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "Millbrae (Caltrain Transfer Platform)",
+         "lat": 37.6002,
+         "lon": -122.38684,
+         "stop": {
+          "gtfsId": "1:906403",
+          "code": "906403",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Millbrae Caltrain Station Southbound",
+         "lat": 37.5998,
+         "lon": -122.38683,
+         "stop": {
+          "gtfsId": "1:70062",
+          "code": "70062",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 14,
+         "points": "gxndFvt~iVJBDLDQ????@A????GRb@FPUBEB?...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 75.85,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "SOUTH",
+          "streetName": "pathway",
+          "lat": 37.6002,
+          "lon": -122.38684
+         }
+        ]
+       },
+       {
+        "mode": "RAIL",
+        "startTime": 1796321760000,
+        "endTime": 1796322300000,
+        "duration": 540.0,
+        "distance": 8770.89,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": true,
+        "rentedBike": null,
+        "headsign": "Tamien",
+        "from": {
+         "name": "Millbrae Caltrain Station Southbound",
+         "lat": 37.5998,
+         "lon": -122.38683,
+         "stop": {
+          "gtfsId": "1:70062",
+          "code": "70062",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Hayward Park Caltrain Station Southbound",
+         "lat": 37.55299,
+         "lon": -122.30961,
+         "stop": {
+          "gtfsId": "1:70102",
+          "code": "70102",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": {
+         "gtfsId": "1:CT:Local Weekday",
+         "shortName": "Local Weekday",
+         "longName": null,
+         "mode": "RAIL",
+         "color": "dcddde",
+         "textColor": "000000",
+         "agency": {
+          "gtfsId": "1:CT",
+          "name": "Caltrain"
+         }
+        },
+        "trip": {
+         "gtfsId": "1:CT:120",
+         "tripHeadsign": "Tamien",
+         "bikesAllowed": null
+        },
+        "intermediateStops": [
+         {
+          "name": "Burlingame Caltrain Station Southbound",
+          "lat": 37.58019,
+          "lon": -122.34507
+         },
+         {
+          "name": "San Mateo Caltrain Station Southbound",
+          "lat": 37.56829,
+          "lon": -122.32409
+         }
+        ],
+        "legGeometry": {
+         "length": 35,
+         "points": "{undFbt~iVBPhSeUlEcJbMka@tpAi`E??CALe@hDaLlDwKrDcLpI_XxAmFtB...(truncated)"
+        },
+        "steps": []
+       },
+       {
+        "mode": "WALK",
+        "startTime": 1796322300000,
+        "endTime": 1796323180000,
+        "duration": 880.0,
+        "distance": 1076.63,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "Hayward Park Caltrain Station Southbound",
+         "lat": 37.55299,
+         "lon": -122.30961,
+         "stop": {
+          "gtfsId": "1:70102",
+          "code": "70102",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "1825 South Grant Street, San Mateo",
+         "lat": 37.553958,
+         "lon": -122.30001,
+         "stop": null,
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 61,
+         "points": "eqedF`roiV??bCy@FCCOEQAGIBSDCGIQYk@KQ[m@IOOYm@gAACq@oAg@{@g@...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 76.73,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "SOUTH",
+          "streetName": "Platform 2",
+          "lat": 37.55299,
+          "lon": -122.30961
+         },
+         {
+          "distance": 57.4,
+          "relativeDirection": "LEFT",
+          "absoluteDirection": "EAST",
+          "streetName": "path",
+          "lat": 37.5523395,
+          "lon": -122.3093196
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "startTime": 1796317706000,
+      "endTime": 1796324980000,
+      "duration": 7274,
+      "walkDistance": 2589.57,
+      "elevationGained": 41.87,
+      "elevationLost": 29.97,
+      "legs": [
+       {
+        "mode": "WALK",
+        "startTime": 1796317706000,
+        "endTime": 1796319000000,
+        "duration": 1294.0,
+        "distance": 1367.14,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "Stern Grove",
+         "lat": 37.7362,
+         "lon": -122.4788,
+         "stop": null,
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "19th Ave & Winston Dr",
+         "lat": 37.7263,
+         "lon": -122.47519,
+         "stop": {
+          "gtfsId": "1:331006",
+          "code": "331006",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 132,
+         "points": "gjieFvspjVFBB?@@BABA@ABC@C@ODU@@@@ZJRF@EBGBGDGDIBI@I?I?I?I?I...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 408.38,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "SOUTH",
+          "streetName": "steps",
+          "lat": 37.7362093,
+          "lon": -122.4788334
+         },
+         {
+          "distance": 10.26,
+          "relativeDirection": "LEFT",
+          "absoluteDirection": "EAST",
+          "streetName": "Sloat Boulevard",
+          "lat": 37.7347347,
+          "lon": -122.4754251
+         }
+        ]
+       },
+       {
+        "mode": "BUS",
+        "startTime": 1796319000000,
+        "endTime": 1796320440000,
+        "duration": 1440.0,
+        "distance": 8462.05,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": true,
+        "rentedBike": null,
+        "headsign": "South SF BART",
+        "from": {
+         "name": "19th Ave & Winston Dr",
+         "lat": 37.7263,
+         "lon": -122.47519,
+         "stop": {
+          "gtfsId": "1:331006",
+          "code": "331006",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Colma BART-Bay B3",
+         "lat": 37.68463,
+         "lon": -122.46561,
+         "stop": {
+          "gtfsId": "1:333510",
+          "code": "333510",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": {
+         "gtfsId": "1:SM:122",
+         "shortName": "122",
+         "longName": "South SF BART - Stonestown/SF State",
+         "mode": "BUS",
+         "color": null,
+         "textColor": null,
+         "agency": {
+          "gtfsId": "1:SM",
+          "name": "SamTrans"
+         }
+        },
+        "trip": {
+         "gtfsId": "1:SM:15756214-156-Blocks-Weekday-50",
+         "tripHeadsign": "South SF BART",
+         "bikesAllowed": null
+        },
+        "intermediateStops": [
+         {
+          "name": "280 Buckingham Way",
+          "lat": 37.72717,
+          "lon": -122.48004
+         },
+         {
+          "name": "Lake Merced Blvd & Font Blvd",
+          "lat": 37.72421,
+          "lon": -122.48523
+         }
+        ],
+        "legGeometry": {
+         "length": 312,
+         "points": "klgeFd|ojVN?~A@?x@@P@PHLJPV`@DP@P?PALERINMRWXc@f@OTEJAFCLG^A...(truncated)"
+        },
+        "steps": []
+       },
+       {
+        "mode": "WALK",
+        "startTime": 1796320440000,
+        "endTime": 1796320625000,
+        "duration": 185.0,
+        "distance": 69.97,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "Colma BART-Bay B3",
+         "lat": 37.68463,
+         "lon": -122.46561,
+         "stop": {
+          "gtfsId": "1:333510",
+          "code": "333510",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Colma",
+         "lat": 37.68464,
+         "lon": -122.46617,
+         "stop": {
+          "gtfsId": "1:906101",
+          "code": "906101",
+          "platformCode": "1"
+         },
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 14,
+         "points": "}g_eF`anjV????]l@A@KPHJFFBB@@FF@@HHA?...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 38.03,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "NORTHWEST",
+          "streetName": "service road",
+          "lat": 37.6846321,
+          "lon": -122.4656077
+         },
+         {
+          "distance": 31.95,
+          "relativeDirection": "LEFT",
+          "absoluteDirection": "SOUTHWEST",
+          "streetName": "path",
+          "lat": 37.6848574,
+          "lon": -122.4659328
+         }
+        ]
+       },
+       {
+        "mode": "SUBWAY",
+        "startTime": 1796321400000,
+        "endTime": 1796322480000,
+        "duration": 1080.0,
+        "distance": 13107.13,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": true,
+        "rentedBike": null,
+        "headsign": "SFO Airport / Millbrae",
+        "from": {
+         "name": "Colma",
+         "lat": 37.68464,
+         "lon": -122.46617,
+         "stop": {
+          "gtfsId": "1:906101",
+          "code": "906101",
+          "platformCode": "1"
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Millbrae (Caltrain Transfer Platform)",
+         "lat": 37.6002,
+         "lon": -122.38684,
+         "stop": {
+          "gtfsId": "1:906403",
+          "code": "906403",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": {
+         "gtfsId": "1:BA:Red-S",
+         "shortName": "Red-S",
+         "longName": "Richmond to SF Int'l Airport SFO/Millbrae",
+         "mode": "SUBWAY",
+         "color": "FF0000",
+         "textColor": "FFFFFF",
+         "agency": {
+          "gtfsId": "1:BA",
+          "name": "Bay Area Rapid Transit"
+         }
+        },
+        "trip": {
+         "gtfsId": "1:BA:1965636",
+         "tripHeadsign": "Millbrae",
+         "bikesAllowed": null
+        },
+        "intermediateStops": [
+         {
+          "name": "South San Francisco",
+          "lat": 37.66444,
+          "lon": -122.44425
+         },
+         {
+          "name": "San Bruno",
+          "lat": 37.63772,
+          "lon": -122.41638
+         }
+        ],
+        "legGeometry": {
+         "length": 223,
+         "points": "ch_eFldnjVBIfAgBjAeBfAeBjAgBdAgBfAgBhAeBnA_BpAyAvAsAxAoAvAsA...(truncated)"
+        },
+        "steps": []
+       },
+       {
+        "mode": "WALK",
+        "startTime": 1796322480000,
+        "endTime": 1796322644000,
+        "duration": 164.0,
+        "distance": 75.83,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "Millbrae (Caltrain Transfer Platform)",
+         "lat": 37.6002,
+         "lon": -122.38684,
+         "stop": {
+          "gtfsId": "1:906403",
+          "code": "906403",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Millbrae Caltrain Station Southbound",
+         "lat": 37.5998,
+         "lon": -122.38683,
+         "stop": {
+          "gtfsId": "1:70062",
+          "code": "70062",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 14,
+         "points": "gxndFvt~iVJBDLDQ????@A????GRb@FPUBEB?...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 75.85,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "SOUTH",
+          "streetName": "pathway",
+          "lat": 37.6002,
+          "lon": -122.38684
+         }
+        ]
+       },
+       {
+        "mode": "RAIL",
+        "startTime": 1796323560000,
+        "endTime": 1796324100000,
+        "duration": 540.0,
+        "distance": 8770.89,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": true,
+        "rentedBike": null,
+        "headsign": "San Jose Diridon",
+        "from": {
+         "name": "Millbrae Caltrain Station Southbound",
+         "lat": 37.5998,
+         "lon": -122.38683,
+         "stop": {
+          "gtfsId": "1:70062",
+          "code": "70062",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Hayward Park Caltrain Station Southbound",
+         "lat": 37.55299,
+         "lon": -122.30961,
+         "stop": {
+          "gtfsId": "1:70102",
+          "code": "70102",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": {
+         "gtfsId": "1:CT:Local Weekday",
+         "shortName": "Local Weekday",
+         "longName": null,
+         "mode": "RAIL",
+         "color": "dcddde",
+         "textColor": "000000",
+         "agency": {
+          "gtfsId": "1:CT",
+          "name": "Caltrain"
+         }
+        },
+        "trip": {
+         "gtfsId": "1:CT:122",
+         "tripHeadsign": "San Jose Diridon",
+         "bikesAllowed": null
+        },
+        "intermediateStops": [
+         {
+          "name": "Burlingame Caltrain Station Southbound",
+          "lat": 37.58019,
+          "lon": -122.34507
+         },
+         {
+          "name": "San Mateo Caltrain Station Southbound",
+          "lat": 37.56829,
+          "lon": -122.32409
+         }
+        ],
+        "legGeometry": {
+         "length": 35,
+         "points": "{undFbt~iVBPhSeUlEcJbMka@tpAi`E??CALe@hDaLlDwKrDcLpI_XxAmFtB...(truncated)"
+        },
+        "steps": []
+       },
+       {
+        "mode": "WALK",
+        "startTime": 1796324100000,
+        "endTime": 1796324980000,
+        "duration": 880.0,
+        "distance": 1076.63,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "Hayward Park Caltrain Station Southbound",
+         "lat": 37.55299,
+         "lon": -122.30961,
+         "stop": {
+          "gtfsId": "1:70102",
+          "code": "70102",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "1825 South Grant Street, San Mateo",
+         "lat": 37.553958,
+         "lon": -122.30001,
+         "stop": null,
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 61,
+         "points": "eqedF`roiV??bCy@FCCOEQAGIBSDCGIQYk@KQ[m@IOOYm@gAACq@oAg@{@g@...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 76.73,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "SOUTH",
+          "streetName": "Platform 2",
+          "lat": 37.55299,
+          "lon": -122.30961
+         },
+         {
+          "distance": 57.4,
+          "relativeDirection": "LEFT",
+          "absoluteDirection": "EAST",
+          "streetName": "path",
+          "lat": 37.5523395,
+          "lon": -122.3093196
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

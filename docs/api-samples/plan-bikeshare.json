@@ -1,0 +1,621 @@
+{
+ "request": {
+  "fromPlace": "Potrero Hill::37.7605,-122.4009",
+  "toPlace": "Ferry Building::37.7955,-122.3937",
+  "date": "2026-12-03",
+  "time": "08:30:00",
+  "arriveBy": false,
+  "numItineraries": 3,
+  "modes": [
+   {
+    "mode": "BICYCLE",
+    "qualifier": "RENT"
+   },
+   {
+    "mode": "WALK"
+   },
+   {
+    "mode": "BUS"
+   },
+   {
+    "mode": "TRAM"
+   },
+   {
+    "mode": "RAIL"
+   },
+   {
+    "mode": "SUBWAY"
+   },
+   {
+    "mode": "FERRY"
+   },
+   {
+    "mode": "CABLE_CAR"
+   }
+  ],
+  "allowedVehicleRentalNetworks": [
+   "lyft_bay"
+  ]
+ },
+ "response": {
+  "errors": [
+   {
+    "message": "Can't serialize value (/plan/itineraries[1]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
+    "path": [
+     "plan",
+     "itineraries",
+     1,
+     "legs",
+     1,
+     "trip",
+     "bikesAllowed"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException"
+    }
+   },
+   {
+    "message": "Can't serialize value (/plan/itineraries[1]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'NOT_POSSIBLE'",
+    "path": [
+     "plan",
+     "itineraries",
+     1,
+     "legs",
+     3,
+     "trip",
+     "bikesAllowed"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException"
+    }
+   },
+   {
+    "message": "Can't serialize value (/plan/itineraries[2]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
+    "path": [
+     "plan",
+     "itineraries",
+     2,
+     "legs",
+     1,
+     "trip",
+     "bikesAllowed"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException"
+    }
+   },
+   {
+    "message": "Can't serialize value (/plan/itineraries[2]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
+    "path": [
+     "plan",
+     "itineraries",
+     2,
+     "legs",
+     3,
+     "trip",
+     "bikesAllowed"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException"
+    }
+   }
+  ],
+  "data": {
+   "plan": {
+    "routingErrors": [],
+    "itineraries": [
+     {
+      "startTime": 1796315400000,
+      "endTime": 1796317403000,
+      "duration": 2003,
+      "walkDistance": 4945.43,
+      "elevationGained": 51.35,
+      "elevationLost": 141.97,
+      "legs": [
+       {
+        "mode": "WALK",
+        "startTime": 1796315400000,
+        "endTime": 1796315941000,
+        "duration": 541.0,
+        "distance": 537.96,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "Potrero Hill",
+         "lat": 37.7605,
+         "lon": -122.4009,
+         "stop": null,
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Rhode Island St at 17th St",
+         "lat": 37.7643602,
+         "lon": -122.4026384,
+         "stop": null,
+         "bikeRentalStation": {
+          "stationId": "b3c834af-571f-4fee-808b-ae2a7c018b5c",
+          "name": "Rhode Island St at 17th St",
+          "bikesAvailable": 9,
+          "spacesAvailable": 9,
+          "networks": [
+           "lyft_bay"
+          ]
+         }
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 31,
+         "points": "abneFvmajVwAFC?I@S@A?}AH{BLC?@LK@S@_BFaADw@FE?MB?TIDFpCCB@R?...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 199.83,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "NORTH",
+          "streetName": "path",
+          "lat": 37.7604906,
+          "lon": -122.401074
+         },
+         {
+          "distance": 150.86,
+          "relativeDirection": "RIGHT",
+          "absoluteDirection": "NORTH",
+          "streetName": "De Haro Street",
+          "lat": 37.7622175,
+          "lon": -122.4013265
+         }
+        ]
+       },
+       {
+        "mode": "BICYCLE",
+        "startTime": 1796315941000,
+        "endTime": 1796317262000,
+        "duration": 1321.0,
+        "distance": 4245.35,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": true,
+        "headsign": null,
+        "from": {
+         "name": "Rhode Island St at 17th St",
+         "lat": 37.7643602,
+         "lon": -122.4026384,
+         "stop": null,
+         "bikeRentalStation": {
+          "stationId": "b3c834af-571f-4fee-808b-ae2a7c018b5c",
+          "name": "Rhode Island St at 17th St",
+          "bikesAvailable": 9,
+          "spacesAvailable": 9,
+          "networks": [
+           "lyft_bay"
+          ]
+         }
+        },
+        "to": {
+         "name": "VIRTUAL STATION: Ferry Plaza",
+         "lat": 37.7943647,
+         "lon": -122.3929551,
+         "stop": null,
+         "bikeRentalStation": {
+          "stationId": "2207126171341300784",
+          "name": "VIRTUAL STATION: Ferry Plaza",
+          "bikesAvailable": 6,
+          "spacesAvailable": 8,
+          "networks": [
+           "lyft_bay"
+          ]
+         }
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 198,
+         "points": "ezneFpwajVM@CCq@BEDI?Bz@@`@@l@?F@VO@E?wERU@S@kBHkAFe@BQ@O@gA...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 42.01,
+          "relativeDirection": "CONTINUE",
+          "absoluteDirection": "NORTH",
+          "streetName": "sidewalk",
+          "lat": 37.7643596,
+          "lon": -122.4026495
+         },
+         {
+          "distance": 6.42,
+          "relativeDirection": "RIGHT",
+          "absoluteDirection": "NORTH",
+          "streetName": "path",
+          "lat": 37.7647206,
+          "lon": -122.4026828
+         }
+        ]
+       },
+       {
+        "mode": "WALK",
+        "startTime": 1796317262000,
+        "endTime": 1796317403000,
+        "duration": 141.0,
+        "distance": 162.12,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "VIRTUAL STATION: Ferry Plaza",
+         "lat": 37.7943647,
+         "lon": -122.3929551,
+         "stop": null,
+         "bikeRentalStation": {
+          "stationId": "2207126171341300784",
+          "name": "VIRTUAL STATION: Ferry Plaza",
+          "bikesAvailable": 6,
+          "spacesAvailable": 8,
+          "networks": [
+           "lyft_bay"
+          ]
+         }
+        },
+        "to": {
+         "name": "Ferry Building",
+         "lat": 37.7955,
+         "lon": -122.3937,
+         "stop": null,
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 15,
+         "points": "quteFh{_jVCBCDGDEECEKMKTq@l@]ZgAbACI??ISAA...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 11.91,
+          "relativeDirection": "CONTINUE",
+          "absoluteDirection": "NORTHWEST",
+          "streetName": "The Embarcadero",
+          "lat": 37.794332,
+          "lon": -122.3930027
+         },
+         {
+          "distance": 16.68,
+          "relativeDirection": "RIGHT",
+          "absoluteDirection": "NORTHEAST",
+          "streetName": "Ferry Plaza",
+          "lat": 37.7944139,
+          "lon": -122.39309
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "startTime": 1796315685000,
+      "endTime": 1796317592000,
+      "duration": 1907,
+      "walkDistance": 686.73,
+      "elevationGained": 0.52,
+      "elevationLost": 9.29,
+      "legs": [
+       {
+        "mode": "WALK",
+        "startTime": 1796315685000,
+        "endTime": 1796315734000,
+        "duration": 49.0,
+        "distance": 49.02,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "Potrero Hill",
+         "lat": 37.7605,
+         "lon": -122.4009,
+         "stop": null,
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "De Haro St & 19th St",
+         "lat": 37.76093,
+         "lon": -122.40112,
+         "stop": {
+          "gtfsId": "1:14353",
+          "code": "14353",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 3,
+         "points": "abneFvmajVwAF??...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 49.02,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "NORTH",
+          "streetName": "path",
+          "lat": 37.7604906,
+          "lon": -122.401074
+         }
+        ]
+       },
+       {
+        "mode": "BUS",
+        "startTime": 1796315734000,
+        "endTime": 1796316540000,
+        "duration": 806.0,
+        "distance": 2778.51,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": true,
+        "rentedBike": null,
+        "headsign": "Beach Street",
+        "from": {
+         "name": "De Haro St & 19th St",
+         "lat": 37.76093,
+         "lon": -122.40112,
+         "stop": {
+          "gtfsId": "1:14353",
+          "code": "14353",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "7th St & Market St",
+         "lat": 37.78031,
+         "lon": -122.4124,
+         "stop": {
+          "gtfsId": "1:13196",
+          "code": "13196",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": {
+         "gtfsId": "1:SF:19",
+         "shortName": "19",
+         "longName": "POLK",
+         "mode": "BUS",
+         "color": "005B95",
+         "textColor": "FFFFFF",
+         "agency": {
+          "gtfsId": "1:SF",
+          "name": "San Francisco Municipal Transportation Agency"
+         }
+        },
+        "trip": {
+         "gtfsId": "1:SF:12114785_M11",
+         "tripHeadsign": "Beach Street",
+         "bikesAllowed": null
+        },
+        "intermediateStops": [
+         {
+          "name": "De Haro St & 18th St",
+          "lat": 37.76221,
+          "lon": -122.40124
+         },
+         {
+          "name": "De Haro St & Mariposa St",
+          "lat": 37.7635,
+          "lon": -122.40137
+         }
+        ],
+        "legGeometry": {
+         "length": 58,
+         "points": "{dneFrnajVOAoFZ??OAkFV???AQFoFX??MAsFV??O?J`EiAF??aDN??W?oFX...(truncated)"
+        },
+        "steps": []
+       },
+       {
+        "mode": "WALK",
+        "startTime": 1796316540000,
+        "endTime": 1796316827000,
+        "duration": 287.0,
+        "distance": 204.81,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "7th St & Market St",
+         "lat": 37.78031,
+         "lon": -122.4124,
+         "stop": {
+          "gtfsId": "1:13196",
+          "code": "13196",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Metro Civic Center Station/Downtn",
+         "lat": 37.77971,
+         "lon": -122.41335,
+         "stop": {
+          "gtfsId": "1:15727",
+          "code": "15727",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 23,
+         "points": "}}qeFntcjV@@ABEFBFDDRVEFEGD@TZ?DHZMRe@s@????DI????D?hB~BBK...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 7.27,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "NORTHWEST",
+          "streetName": "7th Street",
+          "lat": 37.7803034,
+          "lon": -122.4124083
+         },
+         {
+          "distance": 23.96,
+          "relativeDirection": "LEFT",
+          "absoluteDirection": "SOUTHWEST",
+          "streetName": "path",
+          "lat": 37.7803494,
+          "lon": -122.412467
+         }
+        ]
+       },
+       {
+        "mode": "TRAM",
+        "startTime": 1796316975000,
+        "endTime": 1796317200000,
+        "duration": 225.0,
+        "distance": 2106.67,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": true,
+        "rentedBike": null,
+        "headsign": "Caltrain/Ballpark",
+        "from": {
+         "name": "Metro Civic Center Station/Downtn",
+         "lat": 37.77971,
+         "lon": -122.41335,
+         "stop": {
+          "gtfsId": "1:15727",
+          "code": "15727",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Metro Embarcadero Station",
+         "lat": 37.79285,
+         "lon": -122.39682,
+         "stop": {
+          "gtfsId": "1:16992",
+          "code": "16992",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "route": {
+         "gtfsId": "1:SF:N",
+         "shortName": "N",
+         "longName": "JUDAH",
+         "mode": "TRAM",
+         "color": "005B95",
+         "textColor": "FFFFFF",
+         "agency": {
+          "gtfsId": "1:SF",
+          "name": "San Francisco Municipal Transportation Agency"
+         }
+        },
+        "trip": {
+         "gtfsId": "1:SF:12135971_M11",
+         "tripHeadsign": "Caltrain/Ballpark",
+         "bikesAllowed": null
+        },
+        "intermediateStops": [
+         {
+          "name": "Metro Powell Station/Downtown",
+          "lat": 37.78465,
+          "lon": -122.40709
+         },
+         {
+          "name": "Metro Montgomery Station/Downtown",
+          "lat": 37.78922,
+          "lon": -122.40135
+         }
+        ],
+        "legGeometry": {
+         "length": 24,
+         "points": "ozqeF~zcjVmCuDwAkBw@eAqEkGqEkGmCoDkCsD??qEkGeEwFuDgFuAgBaCgD...(truncated)"
+        },
+        "steps": []
+       },
+       {
+        "mode": "WALK",
+        "startTime": 1796317200000,
+        "endTime": 1796317592000,
+        "duration": 392.0,
+        "distance": 432.9,
+        "realTime": false,
+        "departureDelay": 0,
+        "arrivalDelay": 0,
+        "transitLeg": false,
+        "rentedBike": false,
+        "headsign": null,
+        "from": {
+         "name": "Metro Embarcadero Station",
+         "lat": 37.79285,
+         "lon": -122.39682,
+         "stop": {
+          "gtfsId": "1:16992",
+          "code": "16992",
+          "platformCode": null
+         },
+         "bikeRentalStation": null
+        },
+        "to": {
+         "name": "Ferry Building",
+         "lat": 37.7955,
+         "lon": -122.3937,
+         "stop": null,
+         "bikeRentalStation": null
+        },
+        "route": null,
+        "trip": null,
+        "intermediateStops": [],
+        "legGeometry": {
+         "length": 40,
+         "points": "ilteFbs`jVHTEASYMEUg@WCeAkAAAQW????gAsAe@o@_@g@UYIKCEOSUoAAA...(truncated)"
+        },
+        "steps": [
+         {
+          "distance": 141.41,
+          "relativeDirection": "DEPART",
+          "absoluteDirection": "SOUTHWEST",
+          "streetName": "pathway",
+          "lat": 37.79285,
+          "lon": -122.39682
+         },
+         {
+          "distance": 0.0,
+          "relativeDirection": "EXIT_STATION",
+          "absoluteDirection": "NORTHEAST",
+          "streetName": "A1 Market & Drumm Street (NE) Entrance / Exit",
+          "lat": 37.79368,
+          "lon": -122.39603
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

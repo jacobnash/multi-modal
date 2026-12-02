@@ -1,0 +1,89 @@
+# API reference for client apps
+
+This is what a client (the web UI, or a native app) talks to. All of it is plain HTTP and JSON, no authentication. Real requests and responses captured from a running instance are in [api-samples/](api-samples/); when this text and a sample disagree, the sample is right.
+
+## Services
+
+| Service | Local URL | What for |
+|---|---|---|
+| Trip planning (GraphQL) | `http://localhost:8085/otp/routers/default/index/graphql` | Plan trips, stops, departures, bikeshare stations. This is the trip-proxy, which passes everything on to OpenTripPlanner 2.4 and adds leg swap. |
+| Geocoder (Pelias) | `http://localhost:4000/v1/` | Autocomplete, search, reverse geocoding |
+| Background map | `http://localhost:7070/styles/bicycle/{z}/{x}/{y}.png` (`@2x.png` for retina) | Raster map tiles, 512 px or 256 px (`/styles/bicycle/256/{z}/{x}/{y}.png`). Style JSON for vector rendering: `/styles/bicycle/style.json` |
+| Stop and bikeshare map layers | `http://localhost:8080/otp/routers/default/vectorTiles/{layers}/{z}/{x}/{y}.pbf` | Mapbox vector tiles. Layers: `stops`, `stations`, `rentalStations`, `realtimeRentalStations` (comma separated) |
+
+When deployed, each service gets its own host name behind HTTPS (see `deployment/`); a client should take the four base URLs from configuration.
+
+Covered area: longitude -123.1 to -121.5, latitude 36.9 to 38.6. Time zone: `America/Los_Angeles`. Feed id: `1`, so ids look like `1:BA` (agency), `1:901901` (stop).
+
+## Planning a trip
+
+`POST` the GraphQL endpoint with `{"query": ..., "variables": ...}`. A complete query is in [api-samples/plan-query.graphql](api-samples/plan-query.graphql). The schema is OpenTripPlanner 2.4's GTFS GraphQL API (introspection works; documentation: https://docs.opentripplanner.org/en/v2.4.0/sandbox/GtfsGraphQlApi/).
+
+Arguments of `plan` that matter here:
+
+| Argument | Value |
+|---|---|
+| `fromPlace`, `toPlace` | `"Name::lat,lon"`. The name is echoed back as the name of the first and last place. A stop can be given as `"Name::1:901901"`. |
+| `date`, `time` | `"2026-12-03"`, `"08:30:00"` in local time |
+| `arriveBy` | `false`: leave at that time. `true`: arrive by that time |
+| `numItineraries` | The UI asks for 3 to 5 |
+| `transportModes` | List of `{mode, qualifier}`, see below |
+| `banned` | `{agencies: "1:SF,1:BA"}` leaves operators out (comma separated agency ids) |
+| `bikeSpeed`, `optimize`, `triangle` | Regular bike: `bikeSpeed: 5.55` (m/s), `optimize: GREENWAYS`. E-bike: `bikeSpeed: 6.94`, `optimize: TRIANGLE`, `triangle: {safetyFactor: 0.5, slopeFactor: 0.1, timeFactor: 0.4}` |
+| `walkSpeed`, `walkReluctance`, `wheelchair` | Optional rider settings |
+| `allowedVehicleRentalNetworks` | `["lyft_bay"]` when Bay Wheels is switched on |
+| `pageCursor` | Leg swap, see below |
+
+Mode combinations:
+
+| Trip | `transportModes` |
+|---|---|
+| Walk + transit | `WALK` plus the transit modes the rider allows: `BUS`, `TRAM` (light rail, streetcar), `RAIL` (Caltrain, SMART, ACE, Capitol Corridor), `SUBWAY` (BART), `FERRY`, `CABLE_CAR` |
+| Own bike + transit | `BICYCLE` plus the transit modes. Vehicles that do not take bikes are left out by the router (Muni light rail, streetcars, cable cars). |
+| Bay Wheels + transit | `{mode: BICYCLE, qualifier: RENT}`, `WALK`, the transit modes, and `allowedVehicleRentalNetworks` |
+| Own bike only, walk only, car only | `BICYCLE`, `WALK` or `CAR` alone |
+
+Response: `plan.itineraries[]`, each with `startTime`/`endTime` (epoch milliseconds), `duration` (seconds), `walkDistance` (metres) and `legs[]`. A leg has `mode`, `startTime`, `endTime`, `distance` (metres), `from`/`to` (`name`, `lat`, `lon`, `stop { gtfsId }` for transit stops, `bikeRentalStation` for docks), `route` (`shortName`, `longName`, `color`, `agency { gtfsId name }`) for transit legs, `rentedBike`, `realTime` with `departureDelay`/`arrivalDelay` (seconds) when live data is applied, and `legGeometry.points` (Google encoded polyline, precision 5). `plan.routingErrors[]` explains an empty result.
+
+Samples: [walk + transit](api-samples/plan-walk-transit.json), [own bike + transit](api-samples/plan-bike-transit.json), [e-bike only](api-samples/plan-ebike-only.json), [Bay Wheels](api-samples/plan-bikeshare.json), [without Muni](api-samples/plan-without-muni.json). Geometries and step lists in the samples are shortened.
+
+Not available: fares (OpenTripPlanner 2.4 can not compute them from this feed), service alerts.
+
+## Leg swap
+
+The rider picks one part of a suggested trip and changes how it is done: "bike this part instead", "drive to here". The client sends the same plan query with
+
+```
+pageCursor = "legswap:" + base64url(JSON)        (URL-safe base64, no padding)
+JSON = {"a": {"name": "...", "lat": 37.7, "lon": -122.4, "stop": "1:901901"},
+        "b": {"name": "...", "lat": 37.6, "lon": -122.3},
+        "mode": "BICYCLE" | "CAR" | "WALK"}
+```
+
+`a` is where the changed part starts and `b` where it ends. `stop` is optional but must be set to the stop's `gtfsId` when that end is a transit stop, because platforms are often not reachable from the street by their coordinates. The trip-proxy plans origin → `a` and `b` → destination with the modes of the request, `a` → `b` by `mode`, and returns complete itineraries in the usual shape. If `mode` is `BICYCLE`, the other parts are planned with a bike too. A part without transit is timed so that it arrives just before the next part leaves.
+
+- "Do this leg differently": `a` = `leg.from`, `b` = `leg.to`.
+- "Drive to here" / "Bike to here": `a` = the trip origin, `b` = `leg.from`.
+
+Sample: [drive to Millbrae, then Caltrain](api-samples/plan-leg-swap-drive-to-millbrae.json). Implementation: [trip-proxy/proxy.py](../trip-proxy/proxy.py). An invalid value answers HTTP 400 with `{"errors": [{"message": ...}]}`.
+
+## Other GraphQL queries
+
+- Bikeshare docks with live counts: `{ bikeRentalStations { stationId name lat lon bikesAvailable spacesAvailable capacity networks state } }` ([sample](api-samples/bikeshare-stations.json)); one dock: `bikeRentalStation(id: "<stationId>")`.
+- Departures of a stop with live predictions: [sample](api-samples/stop-departures.json). `scheduledDeparture` and `realtimeDeparture` are seconds after midnight of `serviceDay` (epoch seconds).
+- Operators: `{ agencies { gtfsId name } }` ([sample](api-samples/agencies.json)).
+- Stops near a point: `stopsByRadius(lat:, lon:, radius:)`; by name: `stops(name: "...")`.
+
+## Geocoder
+
+Pelias (https://github.com/pelias/documentation). GeoJSON responses; `geometry.coordinates` is `[lon, lat]`.
+
+- `GET /v1/autocomplete?text=...&focus.point.lat=..&focus.point.lon=..&size=..` while typing ([address sample](api-samples/geocode-autocomplete.json), [station sample](api-samples/geocode-autocomplete-station.json)). Transit stops and stations come from source `gtfs1`, layers `stop` and `station`; their `id` is `GTFS:` followed by the stop's `gtfsId`.
+- `GET /v1/search?text=...` for a full query.
+- `GET /v1/reverse?point.lat=..&point.lon=..` for "what is here" ([sample](api-samples/geocode-reverse.json)).
+
+Restrict results to the covered area with `boundary.rect.min_lat`, `boundary.rect.max_lat`, `boundary.rect.min_lon`, `boundary.rect.max_lon`.
+
+## Rider settings the web UI offers
+
+A native client should offer the same choices: transit modes (bus, light rail & streetcar, train, BART, ferry, cable car), operators to leave out (the list is `OPERATOR_FILTERS` in `.env`), own bike on or off, regular bike or e-bike, biking speed, Bay Wheels on or off, walking speed, avoid walking, wheelchair, leave at / arrive by, miles or kilometres.
