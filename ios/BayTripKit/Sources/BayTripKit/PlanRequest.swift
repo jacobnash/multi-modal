@@ -48,6 +48,12 @@ public struct TriangleInput: Codable, Equatable, Sendable {
     public var slopeFactor: Double
     public var timeFactor: Double
 
+    public init(safetyFactor: Double, slopeFactor: Double, timeFactor: Double) {
+        self.safetyFactor = safetyFactor
+        self.slopeFactor = slopeFactor
+        self.timeFactor = timeFactor
+    }
+
     /// The triangle the web UI uses for an e-bike: safety still matters, hills barely.
     public static let ebike = TriangleInput(safetyFactor: 0.5, slopeFactor: 0.1, timeFactor: 0.4)
 }
@@ -55,6 +61,10 @@ public struct TriangleInput: Codable, Equatable, Sendable {
 public struct BannedInput: Codable, Equatable, Sendable {
     /// Comma separated agency ids.
     public var agencies: String
+
+    public init(agencies: String) {
+        self.agencies = agencies
+    }
 }
 
 /// The variables of the plan query. Optional values that are `nil` are left out of the request.

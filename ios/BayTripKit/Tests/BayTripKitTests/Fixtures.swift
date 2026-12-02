@@ -92,10 +92,14 @@ final class StubTransport: HTTPTransport, @unchecked Sendable {
         return recorded
     }
 
-    func send(_ request: URLRequest) async throws -> HTTPResponse {
+    private func record(_ request: URLRequest) {
         lock.lock()
+        defer { lock.unlock() }
         recorded.append(request)
-        lock.unlock()
+    }
+
+    func send(_ request: URLRequest) async throws -> HTTPResponse {
+        record(request)
         return try answer(request)
     }
 }
