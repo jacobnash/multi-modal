@@ -2,7 +2,7 @@
 
 A native iPhone client (Swift, SwiftUI, iOS 17+) for the trip planner in this repository. It talks to the same backend as the web UI: trip planning through the trip-proxy (GraphQL) and the Pelias geocoder, as described in [docs/API.md](../docs/API.md). The map is Apple's (MapKit); the project's own tile server is not needed. No third-party dependencies, no API keys.
 
-> **Status: the app itself has never been compiled.** It was written on Linux, where there is no Xcode, iOS SDK or simulator. What *is* verified: all logic lives in the Swift package `BayTripKit/`, which builds on Linux and passes its unit tests there (144 tests against the captured requests and responses in `docs/api-samples/`). The SwiftUI views in `App/` and the XcodeGen project definition were only checked for syntax. Expect to fix a few things on the first build; see the [first build checklist](#first-build-checklist).
+> **Status: the app itself has never been compiled.** It was written on Linux, where there is no Xcode, iOS SDK or simulator. What *is* verified: all logic lives in the Swift package `BayTripKit/`, which builds on Linux and passes its unit tests there (144 unit tests against the captured requests and responses in `docs/api-samples/`). The SwiftUI views in `App/` and the XcodeGen project definition were only checked for syntax. Expect to fix a few things on the first build; see the [first build checklist](#first-build-checklist).
 
 ## What is where
 
@@ -13,7 +13,8 @@ A native iPhone client (Swift, SwiftUI, iOS 17+) for the trip planner in this re
 | `BayTripKit/Sources/BayTripGuidance`, `BayTripRecording`, `BayTripWearables`, `BayTripVoice` | Turn-by-turn, ride recording with auto-pause, watch delivery, spoken prompts: see [Sub-projects](#sub-projects) | Logic built and unit-tested on Linux; device parts not started |
 | `App/Sources` | SwiftUI views, MapKit map, CoreLocation. Thin: they bind to `BayTripAppModel` | **Not compiled** |
 | `App/Resources` | `Config.plist` (default server addresses), `operators.json` (operators that can be switched off, a copy of `OPERATOR_FILTERS` in `.env`; a test keeps them equal), asset catalog | Parsed, files read by tests |
-| `AppTests` | A few tests that need the app bundle | **Not compiled** |
+| `AppTests`, `AppUITests` | A few tests that need the app bundle; a UI test of the main flow | **Not compiled** |
+| `tools/mock_backend.py`, `scripts/e2e.sh` | A stand-in backend that answers from the samples, and the end-to-end test runner | Run on Linux |
 | `project.yml` | XcodeGen definition: app target, the package as a local dependency, unit test target | **Never run through XcodeGen** |
 
 ## Sub-projects
@@ -78,6 +79,20 @@ swift test
 They read the samples from `../../docs/api-samples` and the bundled configuration from `../App/Resources` by path, so run them from a checkout of the whole repository. In Xcode the same tests are part of the `BayTrip` scheme (Product → Test), together with `AppTests`.
 
 On Linux: install a Swift toolchain from [swift.org](https://www.swift.org/install/linux/) (5.9 or later; 6.0.3 was used) and run the same command.
+
+### End-to-end tests
+
+Three layers, from what runs anywhere to what needs the simulator:
+
+| What | Command | State |
+|---|---|---|
+| The real clients over real HTTP against the mock backend | `ios/scripts/e2e.sh --mock` | Runs and passes on Linux (11 tests) |
+| The same tests against a real backend: a local stack, or a hosted one | `ios/scripts/e2e.sh` or `ios/scripts/e2e.sh https://trips.example.org https://geocoder.example.org` | Written to hold for live data; **never run against a real backend** |
+| The app itself in the simulator (XCUITest): search, plan, change a part, back to original | Start `python3 ios/tools/mock_backend.py`, then test the `BayTripUITests` scheme in Xcode | **Scaffold, not compiled** |
+
+`ios/tools/mock_backend.py` stands in for the backend on the usual ports (8085 and 4000) and answers from `docs/api-samples`. It is also the quickest way to see the app work in the simulator without building the real stack: every search returns the sample trips of 2026-12-03, with shortened geometry on the map.
+
+Without `e2e.sh` the end-to-end tests are skipped, so a plain `swift test` needs no backend.
 
 ## What the app does
 

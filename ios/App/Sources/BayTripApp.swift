@@ -11,10 +11,12 @@ struct BayTripApp: App {
     @State private var model: TripPlannerModel
 
     init() {
+        // UI tests start from a clean state: nothing stored, and no location prompt in the way.
+        let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
         _model = State(initialValue: TripPlannerModel(
             configuration: .bundled(),
-            location: DeviceLocation(),
-            store: UserDefaultsStore()))
+            location: isUITesting ? nil : DeviceLocation(),
+            store: isUITesting ? InMemoryStore() : UserDefaultsStore()))
     }
 
     var body: some Scene {
