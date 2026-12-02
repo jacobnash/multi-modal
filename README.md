@@ -45,6 +45,10 @@ Then open:
 | Geocoder (Pelias) | http://localhost:4000/v1/search?text=Embarcadero |
 | Background map | http://localhost:7070 |
 
+## iPhone app
+
+A native iPhone client (SwiftUI, iOS 17+) is in [ios/](ios/). Its logic is a Swift package with unit tests against [docs/api-samples/](docs/api-samples/); the app itself has not been compiled yet. See [ios/README.md](ios/README.md) for how to build it with Xcode and what to expect on the first build.
+
 ## Settings
 
 Everything region specific is in [.env](.env). The ones you are most likely to touch:
