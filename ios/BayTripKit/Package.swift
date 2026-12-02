@@ -31,6 +31,8 @@ let package = Package(
         .testTarget(name: "BayTripRecordingTests", dependencies: ["BayTripRecording", "BayTripFixtures"]),
         .testTarget(name: "BayTripWearablesTests", dependencies: ["BayTripWearables", "BayTripFixtures"]),
         .testTarget(name: "BayTripVoiceTests", dependencies: ["BayTripVoice", "BayTripFixtures"]),
+        // Against a running backend over real HTTP; skipped unless ios/scripts/e2e.sh sets the addresses.
+        .testTarget(name: "BayTripE2ETests", dependencies: ["BayTripKit", "BayTripAppModel", "BayTripGuidance"]),
         .testTarget(name: "BayTripKitTests", dependencies: ["BayTripKit"]),
         .testTarget(name: "BayTripAppModelTests", dependencies: ["BayTripAppModel"]),
     ]
