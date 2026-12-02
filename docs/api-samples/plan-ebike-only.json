@@ -44,6 +44,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Stern Grove",
          "lat": 37.7362,

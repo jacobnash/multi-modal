@@ -47,7 +47,28 @@ Response: `plan.itineraries[]`, each with `startTime`/`endTime` (epoch milliseco
 
 Samples: [walk + transit](api-samples/plan-walk-transit.json), [own bike + transit](api-samples/plan-bike-transit.json), [e-bike only](api-samples/plan-ebike-only.json), [Bay Wheels](api-samples/plan-bikeshare.json), [without Muni](api-samples/plan-without-muni.json). Geometries and step lists in the samples are shortened.
 
-Not available: fares (OpenTripPlanner 2.4 can not compute them from this feed), service alerts.
+Do not select `trip { bikesAllowed }`: that field is broken in OpenTripPlanner 2.4 (it answers with an error and `null`). Whether a bike may come along is already applied by the router when `BICYCLE` is among the modes.
+
+Not available: service alerts.
+
+## Fares
+
+Select `fareProducts` on legs, as in the sample query:
+
+```graphql
+fareProducts { id product { id name ... on DefaultFareProduct { price { amount currency { code digits } } } medium { id name } riderCategory { id name } } }
+```
+
+The trip-proxy fills this in (OpenTripPlanner itself returns nothing here). It only does so if the query also selects `transitLeg`, `startTime`, `endTime`, `route { gtfsId }` and `from`/`to { stop { gtfsId } }` on legs.
+
+- Each transit leg that could be priced has one entry per fare medium: `medium.id` is `cash` (cash or paper ticket) or `clipper`.
+- `price.amount` is the regular adult single-ride amount charged at that leg, in dollars. It is `0` when the leg is covered by a free transfer or is part of the same ride as the previous leg (for example a change between BART trains); `product.name` then says why.
+- The price of an itinerary for a medium is the sum over its legs.
+- A transit leg (`transitLeg: true`) with no entry for a medium could not be priced; the sum is then a lower bound ("from $X").
+- Legs that are not transit have an empty list.
+- Ids are opaque and derived from the content, so equal ids mean equal objects.
+
+Passes, youth and senior fares, and fare capping are not covered. Where an operator does not sell a fare for a medium (BART has no cash fare), the other medium's price is used. Details and limits: [trip-proxy/FARES.md](../trip-proxy/FARES.md).
 
 ## Leg swap
 

@@ -33,128 +33,6 @@
   "optimize": "GREENWAYS"
  },
  "response": {
-  "errors": [
-   {
-    "message": "Can't serialize value (/plan/itineraries[0]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     0,
-     "legs",
-     1,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[0]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     0,
-     "legs",
-     3,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[0]/legs[5]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     0,
-     "legs",
-     5,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[1]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     1,
-     "legs",
-     1,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[1]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     1,
-     "legs",
-     3,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[1]/legs[5]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     1,
-     "legs",
-     5,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[2]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     2,
-     "legs",
-     1,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[2]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     2,
-     "legs",
-     3,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   }
-  ],
   "data": {
    "plan": {
     "routingErrors": [],
@@ -179,6 +57,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Stern Grove",
          "lat": 37.7362,
@@ -235,6 +114,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "Daly City BART",
+        "fareProducts": [
+         {
+          "id": "fare-use:492ab3fa06e8",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:418fc6496c99",
+           "name": "single ride",
+           "price": {
+            "amount": 3.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:1edf28d16d06",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:7be34a84362a",
+           "name": "single ride",
+           "price": {
+            "amount": 2.85,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "19th Ave & Sloat Blvd",
          "lat": 37.73456,
@@ -271,8 +198,7 @@
         },
         "trip": {
          "gtfsId": "1:SF:12118123_M11",
-         "tripHeadsign": "Daly City BART",
-         "bikesAllowed": null
+         "tripHeadsign": "Daly City BART"
         },
         "intermediateStops": [
          {
@@ -304,6 +230,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Daly City BART Stop D4",
          "lat": 37.70588,
@@ -356,6 +283,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "SFO Airport / Millbrae",
+        "fareProducts": [
+         {
+          "id": "fare-use:dbb6d54ca564",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:b28fa564787b",
+           "name": "single ride; no cash fare in the feed, clipper fare used",
+           "price": {
+            "amount": 5.2,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:0a13441a1e7b",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:d05c427fe3ce",
+           "name": "single ride",
+           "price": {
+            "amount": 5.2,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "Daly City",
          "lat": 37.70626,
@@ -392,8 +367,7 @@
         },
         "trip": {
          "gtfsId": "1:BA:1965633",
-         "tripHeadsign": "Millbrae",
-         "bikesAllowed": null
+         "tripHeadsign": "Millbrae"
         },
         "intermediateStops": [
          {
@@ -425,6 +399,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Millbrae (Caltrain Transfer Platform)",
          "lat": 37.6002,
@@ -477,6 +452,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "San Jose Diridon",
+        "fareProducts": [
+         {
+          "id": "fare-use:3e12d4d9896c",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:9ea3351c52ff",
+           "name": "single ride",
+           "price": {
+            "amount": 4.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:72614f1d9a5d",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:e1244dded143",
+           "name": "single ride",
+           "price": {
+            "amount": 4.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "Millbrae Caltrain Station Southbound",
          "lat": 37.5998,
@@ -513,8 +536,7 @@
         },
         "trip": {
          "gtfsId": "1:CT:118",
-         "tripHeadsign": "San Jose Diridon",
-         "bikesAllowed": null
+         "tripHeadsign": "San Jose Diridon"
         },
         "intermediateStops": [
          {
@@ -546,6 +568,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Hayward Park Caltrain Station Southbound",
          "lat": 37.55299,
@@ -612,6 +635,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Stern Grove",
          "lat": 37.7362,
@@ -668,6 +692,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "Daly City BART",
+        "fareProducts": [
+         {
+          "id": "fare-use:ca2470c65de6",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:418fc6496c99",
+           "name": "single ride",
+           "price": {
+            "amount": 3.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:50725495f4ad",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:7be34a84362a",
+           "name": "single ride",
+           "price": {
+            "amount": 2.85,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "19th Ave & Sloat Blvd",
          "lat": 37.73456,
@@ -704,8 +776,7 @@
         },
         "trip": {
          "gtfsId": "1:SF:12118124_M11",
-         "tripHeadsign": "Daly City BART",
-         "bikesAllowed": null
+         "tripHeadsign": "Daly City BART"
         },
         "intermediateStops": [
          {
@@ -737,6 +808,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Daly City BART Stop D4",
          "lat": 37.70588,
@@ -789,6 +861,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "San Francisco International Airport",
+        "fareProducts": [
+         {
+          "id": "fare-use:701d406b9ba6",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:317c5fbf3ffa",
+           "name": "single ride; no cash fare in the feed, clipper fare used",
+           "price": {
+            "amount": 4.25,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:05195fa3d060",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:a44b59019a17",
+           "name": "single ride",
+           "price": {
+            "amount": 4.25,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "Daly City",
          "lat": 37.70626,
@@ -825,8 +945,7 @@
         },
         "trip": {
          "gtfsId": "1:BA:1965173",
-         "tripHeadsign": "San Francisco International Airport",
-         "bikesAllowed": null
+         "tripHeadsign": "San Francisco International Airport"
         },
         "intermediateStops": [
          {
@@ -858,6 +977,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "San Bruno",
          "lat": 37.63772,
@@ -918,6 +1038,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "San Jose Diridon",
+        "fareProducts": [
+         {
+          "id": "fare-use:654e5a49f41c",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:6bb998d1040a",
+           "name": "single ride",
+           "price": {
+            "amount": 6.25,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:ac769b7d763c",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:2de8732ef9e7",
+           "name": "single ride",
+           "price": {
+            "amount": 6.25,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "San Bruno Caltrain Station Southbound",
          "lat": 37.63046,
@@ -954,8 +1122,7 @@
         },
         "trip": {
          "gtfsId": "1:CT:118",
-         "tripHeadsign": "San Jose Diridon",
-         "bikesAllowed": null
+         "tripHeadsign": "San Jose Diridon"
         },
         "intermediateStops": [
          {
@@ -987,6 +1154,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Hayward Park Caltrain Station Southbound",
          "lat": 37.55299,

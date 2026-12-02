@@ -13,6 +13,7 @@ This is a Bay Area configuration of [langbein-daniel/BikeTripPlanner](https://gi
 - Lets the rider choose: vehicle types (bus, light rail & streetcar, train, BART, ferry, cable car), individual operators (for example leave out Muni or BART), own bike, regular bike or e-bike, Bay Wheels, walking and biking speed.
 - Lets the rider change one part of a suggested trip: "bike this part instead", "drive to here", and re-plans the rest around it.
 - Uses live 511 arrival predictions, so suggested connections reflect delays.
+- Shows what each trip costs: regular adult single-ride fares for cash and for Clipper, including free transfers and Clipper transfer credits where the operators publish them.
 - Shows Bay Wheels docks with live bike counts on the map and routes dock to dock.
 - Uses bare-earth elevation, so bike routes account for San Francisco's hills.
 - Searches addresses, places, stops and stations.
@@ -60,6 +61,7 @@ Everything region specific is in [.env](.env). The ones you are most likely to t
 | `OPERATOR_FILTERS` | Operators that can be switched off individually in the trip settings |
 | `BIKE_TYPES_ENABLED` | Offer a choice between regular bike and e-bike |
 | `LEG_SWAP_ENABLED` | Let the rider change one part of a trip (needs trip-proxy) |
+| `FARES_ENABLED` | Show fares (computed by trip-proxy) |
 | `APP_TITLE`, `APP_DESCRIPTION`, `FEEDBACK_URL` | Name, description and feedback link of the site |
 | `JAVA_BUILD_OPTS`, `JAVA_OPTS` | Memory for building and running the router |
 | `HEALTHCHECK_*` | Names from the data that the container healthchecks look for |
@@ -111,7 +113,7 @@ On a server this can run from cron, for example at 3 am on the first of each mon
 - `gtfs-modify/` replaces upstream's GTFS modification step, which can only mark every trip as bike friendly. It fills in unknown `bikes_allowed` values from `gtfs-modify/bikes-allowed-rules.json`: no bikes on Muni light rail, streetcars and cable cars; bikes allowed on rail, buses and ferries.
 - `tilemaker/` builds tilemaker 2.4.0, the version the map style works with.
 - `digitransit-ui/` builds the UI fork at a fixed commit with `bay-area.patch` applied: bikeshare switch and stations on the map, operator switches, cable cars as a mode (the fork never asked the router for them), miles/feet/mph, Bay Area wording, configurable site name. All of it is driven by settings in `.env`.
-- `trip-proxy/` is a small reverse proxy in front of OpenTripPlanner that implements leg swap by planning the trip in pieces and joining them.
+- `trip-proxy/` is a small reverse proxy in front of OpenTripPlanner. It implements leg swap by planning the trip in pieces and joining them, and computes fares from the feed's Fares v2 tables, which OpenTripPlanner 2.4 can not do for this feed. Its fare engine has its own tests: `cd trip-proxy && python3 -I -m unittest`.
 - `scripts/smoke-test.sh` (`make smoke-test`) checks a running instance end to end.
 - `Makefile`: Pelias scratch directory is world-writable, because current Pelias images no longer run as UID 1000.
 
@@ -143,7 +145,7 @@ Still open:
 - [ ] `make build` and `make start` as single commands. The steps were run one by one with the same commands, because the build machine needed local workarounds.
 - [ ] `download.geofabrik.de` was unreachable from the build machine, so the Geofabrik alternative in `.env` is untested.
 - [ ] Not online: this has only run on a build machine. See "Putting it online".
-- [ ] Fares are not shown yet. OpenTripPlanner 2.4 can not compute them from this feed (it has Fares v2 data only, and 2.4 never matches fare areas), so they are being added to trip-proxy instead.
+- [ ] Fares cover regular adult single rides only: no passes, youth or senior fares, or fare capping. They follow the feed, which for example has a Clipper transfer credit from BART to Muni but none from Muni to BART. See `trip-proxy/FARES.md` for the full list of limits.
 - [ ] No service alerts: OpenTripPlanner 2.4 rejects 511's alerts feed (some alerts refer to entities with an empty id). About 28% of 511's arrival predictions are rejected too, mostly for Muni (negative dwell times in the feed).
 - [ ] The 511 key appears in OpenTripPlanner's start-up log, because it is part of the feed URL. Treat the container log as sensitive.
 - [ ] A native iPhone app is being written on branch `ios-app`; it has not been compiled yet.

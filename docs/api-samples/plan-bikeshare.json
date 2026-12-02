@@ -38,68 +38,6 @@
   ]
  },
  "response": {
-  "errors": [
-   {
-    "message": "Can't serialize value (/plan/itineraries[1]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     1,
-     "legs",
-     1,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[1]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'NOT_POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     1,
-     "legs",
-     3,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[2]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     2,
-     "legs",
-     1,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[2]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     2,
-     "legs",
-     3,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   }
-  ],
   "data": {
    "plan": {
     "routingErrors": [],
@@ -124,6 +62,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Potrero Hill",
          "lat": 37.7605,
@@ -139,8 +78,8 @@
          "bikeRentalStation": {
           "stationId": "b3c834af-571f-4fee-808b-ae2a7c018b5c",
           "name": "Rhode Island St at 17th St",
-          "bikesAvailable": 9,
-          "spacesAvailable": 9,
+          "bikesAvailable": 7,
+          "spacesAvailable": 11,
           "networks": [
            "lyft_bay"
           ]
@@ -184,6 +123,7 @@
         "transitLeg": false,
         "rentedBike": true,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Rhode Island St at 17th St",
          "lat": 37.7643602,
@@ -192,8 +132,8 @@
          "bikeRentalStation": {
           "stationId": "b3c834af-571f-4fee-808b-ae2a7c018b5c",
           "name": "Rhode Island St at 17th St",
-          "bikesAvailable": 9,
-          "spacesAvailable": 9,
+          "bikesAvailable": 7,
+          "spacesAvailable": 11,
           "networks": [
            "lyft_bay"
           ]
@@ -207,8 +147,8 @@
          "bikeRentalStation": {
           "stationId": "2207126171341300784",
           "name": "VIRTUAL STATION: Ferry Plaza",
-          "bikesAvailable": 6,
-          "spacesAvailable": 8,
+          "bikesAvailable": 3,
+          "spacesAvailable": 11,
           "networks": [
            "lyft_bay"
           ]
@@ -252,6 +192,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "VIRTUAL STATION: Ferry Plaza",
          "lat": 37.7943647,
@@ -260,8 +201,8 @@
          "bikeRentalStation": {
           "stationId": "2207126171341300784",
           "name": "VIRTUAL STATION: Ferry Plaza",
-          "bikesAvailable": 6,
-          "spacesAvailable": 8,
+          "bikesAvailable": 3,
+          "spacesAvailable": 11,
           "networks": [
            "lyft_bay"
           ]
@@ -322,6 +263,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Potrero Hill",
          "lat": 37.7605,
@@ -370,6 +312,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "Beach Street",
+        "fareProducts": [
+         {
+          "id": "fare-use:9325aee60c93",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:418fc6496c99",
+           "name": "single ride",
+           "price": {
+            "amount": 3.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:49f7a7d645f1",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:7be34a84362a",
+           "name": "single ride",
+           "price": {
+            "amount": 2.85,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "De Haro St & 19th St",
          "lat": 37.76093,
@@ -406,8 +396,7 @@
         },
         "trip": {
          "gtfsId": "1:SF:12114785_M11",
-         "tripHeadsign": "Beach Street",
-         "bikesAllowed": null
+         "tripHeadsign": "Beach Street"
         },
         "intermediateStops": [
          {
@@ -439,6 +428,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "7th St & Market St",
          "lat": 37.78031,
@@ -499,6 +489,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "Caltrain/Ballpark",
+        "fareProducts": [
+         {
+          "id": "fare-use:f5765ffdc8ac",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:82ce19c8327d",
+           "name": "free transfer from Muni within 120 min",
+           "price": {
+            "amount": 0.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:d17212badffd",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:b6931854e721",
+           "name": "free transfer from Muni within 120 min",
+           "price": {
+            "amount": 0.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "Metro Civic Center Station/Downtn",
          "lat": 37.77971,
@@ -535,8 +573,7 @@
         },
         "trip": {
          "gtfsId": "1:SF:12135971_M11",
-         "tripHeadsign": "Caltrain/Ballpark",
-         "bikesAllowed": null
+         "tripHeadsign": "Caltrain/Ballpark"
         },
         "intermediateStops": [
          {
@@ -568,6 +605,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Metro Embarcadero Station",
          "lat": 37.79285,
