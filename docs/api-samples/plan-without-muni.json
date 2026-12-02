@@ -34,128 +34,6 @@
   }
  },
  "response": {
-  "errors": [
-   {
-    "message": "Can't serialize value (/plan/itineraries[0]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     0,
-     "legs",
-     1,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[0]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     0,
-     "legs",
-     3,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[0]/legs[5]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     0,
-     "legs",
-     5,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[1]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     1,
-     "legs",
-     1,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[1]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     1,
-     "legs",
-     3,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[1]/legs[5]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     1,
-     "legs",
-     5,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[2]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     2,
-     "legs",
-     1,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[2]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     2,
-     "legs",
-     3,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   }
-  ],
   "data": {
    "plan": {
     "routingErrors": [],
@@ -180,6 +58,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Stern Grove",
          "lat": 37.7362,
@@ -236,6 +115,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "South SF BART",
+        "fareProducts": [
+         {
+          "id": "fare-use:f394c0a6969b",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:1dc146ffebc5",
+           "name": "single ride",
+           "price": {
+            "amount": 2.25,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:316657b5bac8",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:f56dac721771",
+           "name": "single ride",
+           "price": {
+            "amount": 2.05,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "19th Ave & Winston Dr",
          "lat": 37.7263,
@@ -272,8 +199,7 @@
         },
         "trip": {
          "gtfsId": "1:SM:15756213-156-Blocks-Weekday-50",
-         "tripHeadsign": "South SF BART",
-         "bikesAllowed": null
+         "tripHeadsign": "South SF BART"
         },
         "intermediateStops": [
          {
@@ -305,6 +231,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Colma BART-Bay B3",
          "lat": 37.68463,
@@ -365,6 +292,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "SFO Airport / Millbrae",
+        "fareProducts": [
+         {
+          "id": "fare-use:9fa3fa179a02",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:8a0a375f0cd6",
+           "name": "single ride; no cash fare in the feed, clipper fare used",
+           "price": {
+            "amount": 4.9,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:363bd1c8f313",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:18ac0d630a2e",
+           "name": "single ride",
+           "price": {
+            "amount": 4.9,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "Colma",
          "lat": 37.68464,
@@ -401,8 +376,7 @@
         },
         "trip": {
          "gtfsId": "1:BA:1965634",
-         "tripHeadsign": "Millbrae",
-         "bikesAllowed": null
+         "tripHeadsign": "Millbrae"
         },
         "intermediateStops": [
          {
@@ -434,6 +408,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Millbrae (Caltrain Transfer Platform)",
          "lat": 37.6002,
@@ -486,6 +461,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "Tamien",
+        "fareProducts": [
+         {
+          "id": "fare-use:c30a855f234a",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:9ea3351c52ff",
+           "name": "single ride",
+           "price": {
+            "amount": 4.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:6b6a5b0193b5",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:e1244dded143",
+           "name": "single ride",
+           "price": {
+            "amount": 4.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "Millbrae Caltrain Station Southbound",
          "lat": 37.5998,
@@ -522,8 +545,7 @@
         },
         "trip": {
          "gtfsId": "1:CT:120",
-         "tripHeadsign": "Tamien",
-         "bikesAllowed": null
+         "tripHeadsign": "Tamien"
         },
         "intermediateStops": [
          {
@@ -555,6 +577,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Hayward Park Caltrain Station Southbound",
          "lat": 37.55299,
@@ -621,6 +644,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Stern Grove",
          "lat": 37.7362,
@@ -677,6 +701,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "South SF BART",
+        "fareProducts": [
+         {
+          "id": "fare-use:f7f62a352474",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:1dc146ffebc5",
+           "name": "single ride",
+           "price": {
+            "amount": 2.25,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:1dd01686c026",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:f56dac721771",
+           "name": "single ride",
+           "price": {
+            "amount": 2.05,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "19th Ave & Winston Dr",
          "lat": 37.7263,
@@ -713,8 +785,7 @@
         },
         "trip": {
          "gtfsId": "1:SM:15756214-156-Blocks-Weekday-50",
-         "tripHeadsign": "South SF BART",
-         "bikesAllowed": null
+         "tripHeadsign": "South SF BART"
         },
         "intermediateStops": [
          {
@@ -746,6 +817,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Colma BART-Bay B3",
          "lat": 37.68463,
@@ -806,6 +878,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "SFO Airport / Millbrae",
+        "fareProducts": [
+         {
+          "id": "fare-use:1de854baa908",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:8a0a375f0cd6",
+           "name": "single ride; no cash fare in the feed, clipper fare used",
+           "price": {
+            "amount": 4.9,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:80c072de0d79",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:18ac0d630a2e",
+           "name": "single ride",
+           "price": {
+            "amount": 4.9,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "Colma",
          "lat": 37.68464,
@@ -842,8 +962,7 @@
         },
         "trip": {
          "gtfsId": "1:BA:1965636",
-         "tripHeadsign": "Millbrae",
-         "bikesAllowed": null
+         "tripHeadsign": "Millbrae"
         },
         "intermediateStops": [
          {
@@ -875,6 +994,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Millbrae (Caltrain Transfer Platform)",
          "lat": 37.6002,
@@ -927,6 +1047,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "San Jose Diridon",
+        "fareProducts": [
+         {
+          "id": "fare-use:8b9ae089b161",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:9ea3351c52ff",
+           "name": "single ride",
+           "price": {
+            "amount": 4.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:dfdf3ef88338",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:e1244dded143",
+           "name": "single ride",
+           "price": {
+            "amount": 4.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "Millbrae Caltrain Station Southbound",
          "lat": 37.5998,
@@ -963,8 +1131,7 @@
         },
         "trip": {
          "gtfsId": "1:CT:122",
-         "tripHeadsign": "San Jose Diridon",
-         "bikesAllowed": null
+         "tripHeadsign": "San Jose Diridon"
         },
         "intermediateStops": [
          {
@@ -996,6 +1163,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Hayward Park Caltrain Station Southbound",
          "lat": 37.55299,

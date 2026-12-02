@@ -62,12 +62,14 @@ services:
     networks:
       - proxy
 
-  # Reverse proxy in front of OpenTripPlanner that adds "leg swap":
-  # planning one part of a trip by a different mode. The UI talks to this.
+  # Reverse proxy in front of OpenTripPlanner that adds fares and "leg swap"
+  # (planning one part of a trip by a different mode). The UI talks to this.
   trip-proxy:
     build:
       context: trip-proxy
       args:
+        # Used to determine name of `gtfs-filtered` image.
+        BUILD_NAME: ${BUILD_NAME:?}
         TIMEZONE: ${TIMEZONE:?}
     restart: 'no'
     ports:
@@ -282,6 +284,7 @@ services:
         OPERATOR_FILTERS: ${OPERATOR_FILTERS:-[]}
         BIKE_TYPES_ENABLED: ${BIKE_TYPES_ENABLED:-false}
         LEG_SWAP_ENABLED: ${LEG_SWAP_ENABLED:-false}
+        FARES_ENABLED: ${FARES_ENABLED:-false}
         APP_TITLE: ${APP_TITLE:-BikeTripPlanner}
         APP_DESCRIPTION: ${APP_DESCRIPTION:-Plan trips with bike & transit}
         FEEDBACK_URL: ${FEEDBACK_URL:-https://github.com/langbein-daniel/BikeTripPlanner/issues}

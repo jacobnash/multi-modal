@@ -1,9 +1,20 @@
 #!/usr/bin/env python3
-"""Reverse proxy for OpenTripPlanner that adds "leg swap" to trip plans.
+"""Reverse proxy for OpenTripPlanner that adds fares and "leg swap" to trip plans.
 
-Every request is passed through to OpenTripPlanner unchanged, except GraphQL
-plan queries whose `pageCursor` variable starts with "legswap:". The rest of
-that value is base64url encoded JSON:
+Every request is passed through to OpenTripPlanner unchanged, with two exceptions.
+
+Fares: when a GraphQL query selects `fareProducts` on legs, the proxy fills
+that field in, because OpenTripPlanner 2.4 can not compute fares from the 511
+feed. Each transit leg that could be priced gets one entry per fare medium
+("cash" and "clipper") with the regular adult single-ride amount charged at
+that leg: 0 when the leg is covered by a transfer or belongs to the same ride
+as the previous leg. The total of an itinerary for a medium is the sum over
+its legs. A transit leg without entries could not be priced. For this the
+query must also select `transitLeg`, `startTime`, `endTime`, `route { gtfsId }`
+and `from`/`to { stop { gtfsId } }` on legs. See fares.py and FARES.md.
+
+Leg swap: GraphQL plan queries whose `pageCursor` variable starts with
+"legswap:". The rest of that value is base64url encoded JSON:
 
     {"a": {"name": "...", "lat": 37.7, "lon": -122.4, "stop": "1:901901"},
      "b": {"name": "...", "lat": 37.6, "lon": -122.3},
@@ -24,6 +35,7 @@ Only the Python standard library is used.
 """
 import base64
 import copy
+import hashlib
 import json
 import math
 import os
@@ -31,12 +43,15 @@ import sys
 import urllib.error
 import urllib.request
 from datetime import datetime
+from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
 UPSTREAM = os.environ.get("OTP_UPSTREAM", "http://opentripplanner:8080").rstrip("/")
 TIMEZONE = ZoneInfo(os.environ.get("TIMEZONE", "America/Los_Angeles"))
 PORT = int(os.environ.get("PORT", "8080"))
+FARE_DATA = os.environ.get("FARE_DATA", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fares.json"))
+FARE_MEDIA = {"cash": "Cash or ticket", "clipper": "Clipper"}
 PREFIX = "legswap:"
 SWAP_MODES = ("BICYCLE", "CAR", "WALK")
 # Places closer than this are treated as the same place.
@@ -50,6 +65,75 @@ SUMMED_FIELDS = ("walkDistance", "walkTime", "waitingTime", "elevationGained", "
 
 class SwapError(Exception):
     pass
+
+
+def load_fare_engine():
+    if not os.path.exists(FARE_DATA):
+        print(f"No fare data at {FARE_DATA}: fares are not added", file=sys.stderr, flush=True)
+        return None
+    from fares import FareEngine
+    return FareEngine.load(FARE_DATA)
+
+
+FARE_ENGINE = None
+
+
+def find_plans(node):
+    """All objects in a GraphQL response that have a list of itineraries."""
+    if isinstance(node, dict):
+        if isinstance(node.get("itineraries"), list):
+            yield node
+        else:
+            for value in node.values():
+                yield from find_plans(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from find_plans(value)
+
+
+def add_fares(response):
+    """Fill in `fareProducts` of the legs of all itineraries in a GraphQL response."""
+    if FARE_ENGINE is None or not isinstance(response, dict):
+        return
+    for plan in find_plans(response.get("data")):
+        for itinerary in plan["itineraries"]:
+            legs = itinerary.get("legs") if isinstance(itinerary, dict) else None
+            if not legs or not any(isinstance(leg, dict) and "fareProducts" in leg for leg in legs):
+                continue
+            try:
+                result = FARE_ENGINE.price(legs, media=tuple(FARE_MEDIA))
+            except Exception as e:  # a fare must never break a trip plan
+                print(f"Fare calculation failed: {e!r}", file=sys.stderr, flush=True)
+                continue
+            for index, leg in enumerate(legs):
+                if not isinstance(leg, dict):
+                    continue
+                uses = []
+                for medium, name in FARE_MEDIA.items():
+                    entry = result["fares"][medium]["legs"][index]
+                    if not entry or not entry.get("priced"):
+                        continue
+                    label = entry.get("reason") or entry.get("productName") or ""
+                    # Clients such as Relay cache objects by id, so objects that differ must never
+                    # share an id: the ids are derived from everything that distinguishes them.
+                    product_key = hashlib.sha1(repr(
+                        (medium, entry.get("productId"), entry["cents"], label)).encode()).hexdigest()[:12]
+                    use_key = hashlib.sha1(repr(
+                        (product_key, leg.get("startTime"), (leg.get("route") or {}).get("gtfsId"),
+                         ((leg.get("from") or {}).get("stop") or {}).get("gtfsId"))).encode()).hexdigest()[:12]
+                    uses.append({
+                        "id": f"fare-use:{use_key}",
+                        "product": {
+                            "__typename": "DefaultFareProduct",
+                            "id": f"fare-product:{product_key}",
+                            "name": label,
+                            "price": {"amount": float(Decimal(entry["cents"]) / 100),
+                                      "currency": {"code": result["currency"] or "USD", "digits": 2}},
+                            "riderCategory": {"id": "fare-category:adult", "name": "Adult"},
+                            "medium": {"id": medium, "name": name},
+                        },
+                    })
+                leg["fareProducts"] = uses
 
 
 def decode_swap(cursor):
@@ -221,7 +305,22 @@ class Handler(BaseHTTPRequestHandler):
             cursor = request.get("variables", {}).get("pageCursor") if isinstance(request, dict) and isinstance(request.get("variables"), dict) else None
             if isinstance(cursor, str) and cursor.startswith(PREFIX):
                 return self.swap(request, cursor)
+            if FARE_ENGINE is not None and b"fareProducts" in body:
+                return self.forward_with_fares(body)
         self.forward(body)
+
+    def forward_with_fares(self, body):
+        try:
+            status, headers, raw = self.upstream("POST", body)
+        except (urllib.error.URLError, OSError) as e:
+            return self.reply(502, {"Content-Type": "text/plain"}, f"OpenTripPlanner is not reachable: {e}".encode())
+        try:
+            response = json.loads(raw)
+            add_fares(response)
+            raw = json.dumps(response).encode()
+        except ValueError:
+            pass
+        self.reply(status, headers, raw)
 
     # -- leg swap ----------------------------------------------------------
 
@@ -246,6 +345,7 @@ class Handler(BaseHTTPRequestHandler):
                               json.dumps({"errors": [{"message": str(e)}]}).encode())
         except (urllib.error.URLError, OSError) as e:
             return self.reply(502, {"Content-Type": "text/plain"}, f"OpenTripPlanner is not reachable: {e}".encode())
+        add_fares(response)
         self.reply(200, headers, json.dumps(response).encode())
 
     def stitch(self, request, swap):
@@ -302,5 +402,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    FARE_ENGINE = load_fare_engine()
     print(f"Listening on port {PORT}, forwarding to {UPSTREAM}", file=sys.stderr, flush=True)
     ThreadingHTTPServer(("", PORT), Handler).serve_forever()

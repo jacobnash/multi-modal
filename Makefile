@@ -102,6 +102,11 @@ build-images:
 gtfs:  ## Download the 511 regional GTFS feed (needs API_511_KEY).
 	./scripts/fetch-gtfs.sh
 
+.PHONY: update
+update: gtfs build  ## Fetch the current transit feed, rebuild, restart and check. Run about once a month.
+	${MAKE} start
+	${MAKE} smoke-test
+
 .PHONY: smoke-test
 smoke-test:  ## Check routing, geocoding, map and UI of the running instance.
 	./scripts/smoke-test.sh

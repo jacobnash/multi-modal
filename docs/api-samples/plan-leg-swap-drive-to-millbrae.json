@@ -48,68 +48,6 @@
   }
  },
  "response": {
-  "errors": [
-   {
-    "message": "Can't serialize value (/plan/itineraries[0]/legs[0]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     0,
-     "legs",
-     0,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[1]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     1,
-     "legs",
-     1,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[1]/legs[3]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     1,
-     "legs",
-     3,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   },
-   {
-    "message": "Can't serialize value (/plan/itineraries[2]/legs[1]/trip/bikesAllowed) : Invalid input for enum 'BikesAllowed'. Unknown value 'POSSIBLE'",
-    "path": [
-     "plan",
-     "itineraries",
-     2,
-     "legs",
-     1,
-     "trip",
-     "bikesAllowed"
-    ],
-    "extensions": {
-     "classification": "DataFetchingException"
-    }
-   }
-  ],
   "data": {
    "plan": {
     "routingErrors": [],
@@ -134,6 +72,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Stern Grove",
          "lat": 37.7362,
@@ -186,6 +125,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "Tamien",
+        "fareProducts": [
+         {
+          "id": "fare-use:6578f27e3c99",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:9ea3351c52ff",
+           "name": "single ride",
+           "price": {
+            "amount": 4.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:ff2a9e8b4df6",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:e1244dded143",
+           "name": "single ride",
+           "price": {
+            "amount": 4.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "Millbrae Caltrain Station Southbound",
          "lat": 37.5998,
@@ -222,8 +209,7 @@
         },
         "trip": {
          "gtfsId": "1:CT:116",
-         "tripHeadsign": "Tamien",
-         "bikesAllowed": null
+         "tripHeadsign": "Tamien"
         },
         "intermediateStops": [
          {
@@ -255,6 +241,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Hayward Park Caltrain Station Southbound",
          "lat": 37.55299,
@@ -305,7 +292,7 @@
       "startTime": 1796317070000,
       "endTime": 1796320738000,
       "duration": 3668,
-      "walkDistance": 23432.34,
+      "walkDistance": 23432.859999999997,
       "elevationGained": 463.35,
       "elevationLost": 528.22,
       "legs": [
@@ -321,6 +308,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Stern Grove",
          "lat": 37.7362,
@@ -366,13 +354,14 @@
         "startTime": 1796318360000,
         "endTime": 1796318460000,
         "duration": 100.0,
-        "distance": 139.21,
+        "distance": 139.73,
         "realTime": false,
         "departureDelay": 0,
         "arrivalDelay": 0,
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "Millbrae Caltrain Station Southbound",
          "lat": 37.5998,
@@ -400,11 +389,11 @@
         "intermediateStops": [],
         "legGeometry": {
          "length": 12,
-         "points": "wundFtt~iVC?CDQTc@GQWWa@EIOWCAAA{@q@...(truncated)"
+         "points": "wundFtt~iVC?CDQTc@GQWWa@IEOW?EAA{@q@...(truncated)"
         },
         "steps": [
          {
-          "distance": 139.24,
+          "distance": 139.75,
           "relativeDirection": "DEPART",
           "absoluteDirection": "NORTH",
           "streetName": "pathway",
@@ -425,6 +414,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "Chess Dr / Lakeside Dr",
+        "fareProducts": [
+         {
+          "id": "fare-use:aac3baf6a83c",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:a8fcb9165299",
+           "name": "single ride",
+           "price": {
+            "amount": 0.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:f58dd4ee8f04",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:ff7065318867",
+           "name": "single ride",
+           "price": {
+            "amount": 0.0,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "Millbrae Intermodal Station (East)",
          "lat": 37.60076,
@@ -461,8 +498,7 @@
         },
         "trip": {
          "gtfsId": "1:CM:2026 Regular Schedule - Current (Weekday)_220",
-         "tripHeadsign": "Millbrae Station (BART/Caltrain)",
-         "bikesAllowed": null
+         "tripHeadsign": "Millbrae Station (BART/Caltrain)"
         },
         "intermediateStops": [],
         "legGeometry": {
@@ -483,6 +519,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "E 3rd Ave & S Norfolk St",
          "lat": 37.57361,
@@ -543,6 +580,54 @@
         "transitLeg": true,
         "rentedBike": null,
         "headsign": "College of San Mateo",
+        "fareProducts": [
+         {
+          "id": "fare-use:150ece0ac356",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:1dc146ffebc5",
+           "name": "single ride",
+           "price": {
+            "amount": 2.25,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "cash",
+            "name": "Cash or ticket"
+           }
+          }
+         },
+         {
+          "id": "fare-use:5dba4a4e6b9d",
+          "product": {
+           "__typename": "DefaultFareProduct",
+           "id": "fare-product:f56dac721771",
+           "name": "single ride",
+           "price": {
+            "amount": 2.05,
+            "currency": {
+             "code": "USD",
+             "digits": 2
+            }
+           },
+           "riderCategory": {
+            "id": "fare-category:adult",
+            "name": "Adult"
+           },
+           "medium": {
+            "id": "clipper",
+            "name": "Clipper"
+           }
+          }
+         }
+        ],
         "from": {
          "name": "S Norfolk St & Shoreview Ave",
          "lat": 37.5715,
@@ -579,8 +664,7 @@
         },
         "trip": {
          "gtfsId": "1:SM:15754734-156-Blocks-Weekday-50",
-         "tripHeadsign": "College of San Mateo",
-         "bikesAllowed": null
+         "tripHeadsign": "College of San Mateo"
         },
         "intermediateStops": [
          {
@@ -612,6 +696,7 @@
         "transitLeg": false,
         "rentedBike": false,
         "headsign": null,
+        "fareProducts": [],
         "from": {
          "name": "S Norfolk St & Fashion Island Blvd",
          "lat": 37.55354,

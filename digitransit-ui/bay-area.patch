@@ -192,6 +192,187 @@ index 966e6d5..b15c42a 100644
      ...rest,
    })),
  )(ItineraryLegs);
+diff --git a/app/component/ItinerarySummary.js b/app/component/ItinerarySummary.js
+index fca66ec..8a69c0f 100644
+--- a/app/component/ItinerarySummary.js
++++ b/app/component/ItinerarySummary.js
+@@ -1,6 +1,7 @@
+ import PropTypes from 'prop-types';
+ import React from 'react';
+ import cx from 'classnames';
++import { FormattedMessage } from 'react-intl';
+ import Duration from './Duration';
+ import WalkDistance from './WalkDistance';
+ 
+@@ -12,6 +13,7 @@ const ItinerarySummary = ({
+   futureText,
+   isMultiRow,
+   isMobile,
++  fareText,
+ }) => {
+   return (
+     <div className="itinerary-summary">
+@@ -50,6 +52,14 @@ const ItinerarySummary = ({
+           mode="car"
+         />
+       )}
++      {fareText && (
++        <div className="fare--itinerary-summary">
++          <span className="fare-label">
++            <FormattedMessage id="fare-label" defaultMessage="Fare" />
++          </span>{' '}
++          <span className="fare">{fareText}</span>
++        </div>
++      )}
+       <div className={cx('divider-bottom')} />
+     </div>
+   );
+@@ -66,6 +76,7 @@ ItinerarySummary.propTypes = {
+   futureText: PropTypes.string,
+   isMultiRow: PropTypes.bool,
+   isMobile: PropTypes.bool,
++  fareText: PropTypes.string,
+ };
+ 
+ ItinerarySummary.defaultTypes = {
+@@ -75,6 +86,7 @@ ItinerarySummary.defaultTypes = {
+   futureText: '',
+   isMultiRow: false,
+   isMobile: false,
++  fareText: undefined,
+ };
+ 
+ ItinerarySummary.displayName = 'ItinerarySummary';
+diff --git a/app/component/ItinerarySummaryListContainer/ItinerarySummaryListContainer.js b/app/component/ItinerarySummaryListContainer/ItinerarySummaryListContainer.js
+index 08537e9..bb742e7 100644
+--- a/app/component/ItinerarySummaryListContainer/ItinerarySummaryListContainer.js
++++ b/app/component/ItinerarySummaryListContainer/ItinerarySummaryListContainer.js
+@@ -363,7 +363,32 @@ const containerComponent = createFragmentContainer(
+               zoneId
+             }
+           }
++          fareProducts {
++            id
++            product {
++              id
++              name
++              ... on DefaultFareProduct {
++                price {
++                  amount
++                  currency {
++                    code
++                    digits
++                  }
++                }
++              }
++              medium {
++                id
++                name
++              }
++              riderCategory {
++                id
++                name
++              }
++            }
++          }
+           route {
++            gtfsId
+             mode
+             shortName
+             type
+diff --git a/app/component/ItineraryTab.js b/app/component/ItineraryTab.js
+index 2774ef2..135ec52 100644
+--- a/app/component/ItineraryTab.js
++++ b/app/component/ItineraryTab.js
+@@ -27,7 +27,13 @@ import {
+ } from '../util/legUtils';
+ import { BreakpointConsumer } from '../util/withBreakpoint';
+ 
+-import { getFares, shouldShowFareInfo } from '../util/fareUtils';
++import {
++  getFares,
++  shouldShowFareInfo,
++  getFareMedia,
++  getFareSummary,
++  formatFareSummary,
++} from '../util/fareUtils';
+ import { addAnalyticsEvent } from '../util/analyticsUtils';
+ import {
+   isToday,
+@@ -179,6 +185,11 @@ class ItineraryTab extends React.Component {
+ 
+     const fares = getFares(itinerary.fares, getRoutes(itinerary.legs), config);
+     const extraProps = this.setExtraProps(itinerary);
++    // fare from `fareProducts` of the legs, null if not enabled or not known
++    const fareText = formatFareSummary(
++      getFareSummary(itinerary.legs, getFareMedia(config)),
++      this.context.intl.formatMessage,
++    );
+     const legsWithRentalBike = compressLegs(itinerary.legs).filter(leg =>
+       legContainsRentalBike(leg),
+     );
+@@ -230,6 +241,7 @@ class ItineraryTab extends React.Component {
+                 futureText={extraProps.futureText}
+                 isMultiRow={extraProps.isMultiRow}
+                 isMobile={this.props.isMobile}
++                fareText={fareText}
+               />
+             ) : (
+               <>
+@@ -260,6 +272,7 @@ class ItineraryTab extends React.Component {
+                     futureText={extraProps.futureText}
+                     isMultiRow={extraProps.isMultiRow}
+                     isMobile={this.props.isMobile}
++                    fareText={fareText}
+                   />
+                 </div>
+               </>
+@@ -323,6 +336,14 @@ class ItineraryTab extends React.Component {
+                   />
+                 </div>
+               )}
++              {fareText && (
++                <div className="itinerary-disclaimer fare-disclaimer">
++                  <FormattedMessage
++                    id="fare-disclaimer"
++                    defaultMessage="Regular adult single-ride fares. Passes and discounts are not included."
++                  />
++                </div>
++              )}
+               <div className="itinerary-empty-space" />
+             </div>,
+           ]}
+@@ -527,6 +548,30 @@ const withRelay = createFragmentContainer(
+           distance
+           duration
+           intermediatePlace
++          fareProducts {
++            id
++            product {
++              id
++              name
++              ... on DefaultFareProduct {
++                price {
++                  amount
++                  currency {
++                    code
++                    digits
++                  }
++                }
++              }
++              medium {
++                id
++                name
++              }
++              riderCategory {
++                id
++                name
++              }
++            }
++          }
+           route {
+             shortName
+             color
 diff --git a/app/component/LegSwapControl.js b/app/component/LegSwapControl.js
 new file mode 100644
 index 0000000..33120b3
@@ -636,6 +817,100 @@ index 7084333..1d3d289 100644
          ) {
            ...SummaryPlanContainer_plan
            ...ItineraryTab_plan
+diff --git a/app/component/SummaryRow.js b/app/component/SummaryRow.js
+index e7571cc..3d3a999 100644
+--- a/app/component/SummaryRow.js
++++ b/app/component/SummaryRow.js
+@@ -28,6 +28,11 @@ import {
+   getCitybikeCapacity,
+ } from '../util/citybikes';
+ import { getRouteMode } from '../util/modeUtils';
++import {
++  getFareMedia,
++  getFareSummary,
++  formatFareSummary,
++} from '../util/fareUtils';
+ 
+ const Leg = ({
+   mode,
+@@ -235,6 +240,11 @@ const SummaryRow = (
+   const startTime = moment(data.startTime);
+   const endTime = moment(data.endTime);
+   const duration = endTime.diff(startTime);
++  // fare of the itinerary, null if fares are not enabled or not known
++  const fareText = formatFareSummary(
++    getFareSummary(data.legs, getFareMedia(config)),
++    formatMessage,
++  );
+ 
+   const mobile = bp => !(bp === 'large');
+   const legs = [];
+@@ -693,6 +703,16 @@ const SummaryRow = (
+           totalTime: <RelativeDuration duration={duration} />,
+         }}
+       />
++      {fareText && (
++        <>
++          {' '}
++          <FormattedMessage
++            id="fare-summary-aria"
++            defaultMessage="Fare {fares}."
++            values={{ fares: fareText }}
++          />
++        </>
++      )}
+     </div>
+   );
+ 
+@@ -775,6 +795,7 @@ const SummaryRow = (
+                 <div className="itinerary-duration">
+                   <RelativeDuration duration={duration} />
+                 </div>
++                {fareText && <div className="itinerary-fare">{fareText}</div>}
+               </div>
+               <div
+                 className="legs-container"
+diff --git a/app/component/TransitLeg.js b/app/component/TransitLeg.js
+index 31ab780..69072e9 100644
+--- a/app/component/TransitLeg.js
++++ b/app/component/TransitLeg.js
+@@ -31,7 +31,11 @@ import {
+   getHeadsignFromRouteLongName,
+   getStopHeadsignFromStoptimes,
+ } from '../util/legUtils';
+-import { shouldShowFareInfo } from '../util/fareUtils';
++import {
++  shouldShowFareInfo,
++  getFareMedia,
++  getLegFareText,
++} from '../util/fareUtils';
+ import { AlertSeverityLevelType } from '../constants';
+ import ZoneIcon from './ZoneIcon';
+ import StopInfo from './StopInfo';
+@@ -305,6 +309,13 @@ class TransitLeg extends React.Component {
+       );
+     }
+ 
++    // what is charged at this leg, null if fares are not enabled or not known
++    const legFareText = getLegFareText(
++      leg,
++      getFareMedia(config),
++      intl.formatMessage,
++    );
++
+     const routeNotifications = [];
+     if (
+       config.NODE_ENV !== 'test' &&
+@@ -515,6 +526,9 @@ class TransitLeg extends React.Component {
+           )}
+           {routeNotifications}
+           <LegAgencyInfo leg={leg} />
++          {legFareText && (
++            <div className="itinerary-leg-fare">{legFareText}</div>
++          )}
+           <div className="intermediate-stops-button-container">
+             {leg.intermediatePlaces.length > 1 && (
+               <StopInfo
 diff --git a/app/component/customizesearch/BikingOptionsSection.js b/app/component/customizesearch/BikingOptionsSection.js
 index bc0e162..cf2a662 100644
 --- a/app/component/customizesearch/BikingOptionsSection.js
@@ -921,7 +1196,7 @@ index 94f4add..61e6c70 100644
        background: url(last_stop_svg($citybike-color));
      }
 diff --git a/app/component/itinerary.scss b/app/component/itinerary.scss
-index 3619262..51fac30 100644
+index 3619262..acb3586 100644
 --- a/app/component/itinerary.scss
 +++ b/app/component/itinerary.scss
 @@ -33,6 +33,9 @@ $itinerary-tab-switch-height: 48px;
@@ -934,7 +1209,37 @@ index 3619262..51fac30 100644
    &.citybike {
      @include getCircleSvg($citybike-color, $fill);
    }
-@@ -598,6 +601,9 @@ $itinerary-tab-switch-height: 48px;
+@@ -206,6 +209,18 @@ $itinerary-tab-switch-height: 48px;
+   padding-bottom: 20px;
+ }
+ 
++.fare--itinerary-summary {
++  padding-bottom: 12px;
++  font-size: 15px;
++  line-height: 18px;
++  white-space: normal;
++  color: #666;
++  .fare-label {
++    font-weight: $font-weight-medium;
++    color: #333;
++  }
++}
++
+ .driving-summary {
+   .icon.car {
+     top: 3px;
+@@ -397,6 +412,10 @@ $itinerary-tab-switch-height: 48px;
+   letter-spacing: -0.03em;
+ }
+ 
++.itinerary-disclaimer + .fare-disclaimer {
++  margin-top: -7px;
++}
++
+ .itinerary-empty-space {
+   min-height: 10px;
+ }
+@@ -598,6 +617,9 @@ $itinerary-tab-switch-height: 48px;
      &.funicular {
        @include setModeCircles($funicular-color);
      }
@@ -944,7 +1249,7 @@ index 3619262..51fac30 100644
      &.citybike {
        @include setModeCircles($citybike-color);
      }
-@@ -1565,6 +1571,23 @@ $itinerary-tab-switch-height: 48px;
+@@ -1565,6 +1587,23 @@ $itinerary-tab-switch-height: 48px;
    }
  }
  
@@ -968,6 +1273,32 @@ index 3619262..51fac30 100644
  .itinerary-map-action {
    cursor: pointer;
    display: flex;
+@@ -1661,6 +1700,15 @@ div.itinerary-container-content {
+   width: 100%;
+ }
+ 
++.itinerary-leg-fare {
++  margin: 0.2em 0 0.6em;
++  font-size: 0.8125rem;
++  line-height: 1.3;
++  font-weight: normal;
++  white-space: normal;
++  color: #666;
++}
++
+ .itinerary-leg-agency {
+   @extend .itinerary-leg-text-gray;
+   .agency-link-container {
+@@ -2353,6 +2401,9 @@ $font-print-decrease: 0.7;
+     .distance--itinerary-summary {
+       padding-left: 10px;
+     }
++    .fare--itinerary-summary {
++      margin: 0 10px;
++    }
+     .divider-bottom {
+       left: 10px;
+       right: 10px;
 diff --git a/app/component/map/Map.js b/app/component/map/Map.js
 index c22f38b..6075e33 100644
 --- a/app/component/map/Map.js
@@ -1020,8 +1351,30 @@ index 18cff16..f942f28 100644
      case 'FERRY':
        iconOptions.iconId = !isNull(code)
          ? 'icon-icon_ferry'
+diff --git a/app/component/summary-row.scss b/app/component/summary-row.scss
+index 7bc0f23..d5644f2 100644
+--- a/app/component/summary-row.scss
++++ b/app/component/summary-row.scss
+@@ -102,6 +102,17 @@
+     .itinerary-duration {
+       float: right;
+     }
++    .itinerary-fare {
++      clear: both;
++      text-align: right;
++      font-size: 13px;
++      line-height: 16px;
++      letter-spacing: normal;
++      color: #666;
++      white-space: nowrap;
++      overflow: hidden;
++      text-overflow: ellipsis;
++    }
+     .itinerary-start-date {
+       padding-right: 5px;
+       float: left;
 diff --git a/app/configurations/config.btp.js b/app/configurations/config.btp.js
-index 1c65500..03ce621 100644
+index 1c65500..5cf3178 100644
 --- a/app/configurations/config.btp.js
 +++ b/app/configurations/config.btp.js
 @@ -1,6 +1,7 @@
@@ -1034,7 +1387,7 @@ index 1c65500..03ce621 100644
  const YEAR = 1900 + new Date().getYear();
  // String array containing HTML code.
  // Can be passed through environment variable in the form of a JSON array.
-@@ -16,6 +17,29 @@ const DEFAULT_MAP_URL =
+@@ -16,6 +17,31 @@ const DEFAULT_MAP_URL =
  const STOP_MAP_URL =
    process.env.STOP_MAP_URL ||
    'http://localhost:8080/otp/routers/default/vectorTiles/stops,stations/';
@@ -1060,11 +1413,13 @@ index 1c65500..03ce621 100644
 +const BIKE_TYPES_ENABLED = process.env.BIKE_TYPES_ENABLED === 'true';
 +// 'true' lets the user ask to do one part of an itinerary differently.
 +const LEG_SWAP_ENABLED = process.env.LEG_SWAP_ENABLED === 'true';
++// 'true' shows the fare of each itinerary (needs fares from the routing proxy).
++const FARES_ENABLED = process.env.FARES_ENABLED === 'true';
 +const HAS_BIKESHARE = Object.keys(BIKESHARE_NETWORKS).length > 0;
  const OTP_TIMEOUT = parseInt(process.env.OTP_TIMEOUT, 10) || 20000;
  
  const MIN_LAT = parseFloat(process.env.MIN_LAT) || 48.70792025947608;
-@@ -29,7 +53,22 @@ const MIN_ZOOM = process.env.MIN_ZOOM || 9;
+@@ -29,7 +55,22 @@ const MIN_ZOOM = process.env.MIN_ZOOM || 9;
  const lat = 0.5 * (MIN_LAT + MAX_LAT);
  const lon = 0.5 * (MIN_LON + MAX_LON);
  
@@ -1088,7 +1443,7 @@ index 1c65500..03ce621 100644
  
  export default {
    // This is required e.g. for favicon generation during `yarn build`.
-@@ -60,6 +99,12 @@ export default {
+@@ -60,6 +101,12 @@ export default {
        // http://localhost:8080/otp/routers/default/vectorTiles/stops,stations/{z}/{x}/{y}.pbf
        default: STOP_MAP_URL,
      },
@@ -1101,7 +1456,7 @@ index 1c65500..03ce621 100644
    },
  
    // TODO: The "Cookie settings" button does not work as `renew` is undefined. See `window.CookieConsent.renew`.
-@@ -108,18 +153,55 @@ export default {
+@@ -108,18 +155,61 @@ export default {
    //
    // If availableForSelection or defaultValue is false, then the transportMode is not used for trip planning.
    transportModes: {
@@ -1153,13 +1508,19 @@ index 1c65500..03ce621 100644
 +    enabled: LEG_SWAP_ENABLED,
 +  },
 +
++  // Fare of each itinerary, from `Leg.fareProducts` filled by the routing
++  // proxy. The fare media are taken from the default configuration.
++  fares: {
++    enabled: FARES_ENABLED,
++  },
++
 +  // Show distances in miles/feet and speeds in mph.
 +  imperialEnabled: DISTANCE_UNITS === 'imperial' ? 'always' : false,
 +
    // TODO: GTFS-RT required?
    vehicles: false,
    showVehiclesOnStopPage: true,
-@@ -162,6 +244,8 @@ export default {
+@@ -162,6 +252,8 @@ export default {
        'mode-ferry': '#ee992c',
        'mode-ferry-pier': '#ee992c', // ferry
        'mode-funicular': '#e91dbe',
@@ -1168,7 +1529,7 @@ index 1c65500..03ce621 100644
        'mode-citybike': '#24a727', // primary
        'mode-citybike-secondary': '#24a727', // primary
      },
-@@ -176,7 +260,8 @@ export default {
+@@ -176,7 +268,8 @@ export default {
    },
    title: APP_TITLE,
  
@@ -1178,7 +1539,7 @@ index 1c65500..03ce621 100644
    // .svg or .png navbar logo
    logo: `${CONFIG}/${CONFIG}-logo.png`,
  
-@@ -259,8 +344,8 @@ export default {
+@@ -259,8 +352,8 @@ export default {
        {
          name: 'menu-feedback',
          href: {
@@ -1189,7 +1550,7 @@ index 1c65500..03ce621 100644
          },
        },
        {
-@@ -324,8 +409,9 @@ export default {
+@@ -324,8 +417,9 @@ export default {
        {
          header: 'Privacy Policy',
          paragraphs: [
@@ -1202,10 +1563,10 @@ index 1c65500..03ce621 100644
        },
      ],
 diff --git a/app/configurations/config.default.js b/app/configurations/config.default.js
-index c5331eb..1c5f4b2 100644
+index c5331eb..e49db23 100644
 --- a/app/configurations/config.default.js
 +++ b/app/configurations/config.default.js
-@@ -199,6 +199,34 @@ export default {
+@@ -199,6 +199,44 @@ export default {
      showBikeAndParkItineraries: false,
    },
  
@@ -1237,10 +1598,20 @@ index c5331eb..1c5f4b2 100644
 +    enabled: false,
 +  },
 +
++  // Shows what an itinerary costs, in the result list and in the itinerary
++  // details. Requires a routing backend that fills `Leg.fareProducts` with
++  // one product per fare medium, the price being the amount charged at that
++  // leg. `media` are the ids of the fare media to show; the first one is the
++  // main price, the others are only shown when their total differs.
++  fares: {
++    enabled: false,
++    media: ['cash', 'clipper'],
++  },
++
    /**
     * These are used for dropdown selection of values to override the default
     * settings. This means that values ought to be relative to the current default.
-@@ -442,6 +470,7 @@ export default {
+@@ -442,6 +480,7 @@ export default {
      airplane: 'AIRPLANE',
      ferry: 'FERRY',
      funicular: 'FUNICULAR',
@@ -1248,7 +1619,7 @@ index c5331eb..1c5f4b2 100644
      walk: 'WALK',
    },
  
-@@ -483,6 +512,11 @@ export default {
+@@ -483,6 +522,11 @@ export default {
        defaultValue: false,
      },
  
@@ -1329,7 +1700,7 @@ index 345d617..d5f1fde 100644
        data.includeBikeSuggestions,
        oldSettings.includeBikeSuggestions,
 diff --git a/app/translations.js b/app/translations.js
-index f3d2c3f..9ed455a 100644
+index f3d2c3f..f6d8773 100644
 --- a/app/translations.js
 +++ b/app/translations.js
 @@ -307,6 +307,9 @@ const translations = {
@@ -1359,7 +1730,27 @@ index f3d2c3f..9ed455a 100644
      'departure-is-canceled-ferry': 'Fähre {shortName}',
      'departure-is-canceled-rail': 'Zug {shortName}',
      'departure-is-canceled-subway': 'U-Bahn {shortName}',
-@@ -490,6 +496,18 @@ const translations = {
+@@ -388,10 +394,19 @@ const translations = {
+     'elevation-lost-total': 'Bergab',
+     explanations: 'Erklärung',
+     'extra-info': 'Mehr Infos',
++    'fare-disclaimer':
++      'Reguläre Einzelfahrpreise für Erwachsene. Zeitkarten und Ermäßigungen sind nicht berücksichtigt.',
++    'fare-from': 'ab {price}',
++    'fare-label': 'Fahrpreis',
++    'fare-leg': 'Fahrpreis: {fares}',
++    'fare-medium-cash': 'bar',
++    'fare-medium-clipper': 'Clipper',
++    'fare-summary-aria': 'Fahrpreis {fares}.',
+     'favourite-target': 'Favoriten',
+     ferry: 'Fähre',
+     'ferry-with-route-number': 'Fähre {routeNumber} {headSign}',
+     'fetch-new-route': 'Neue Verbindung anfragen',
++    'free-of-charge': 'Kostenlos',
+     'from-station': 'von Bahnhof',
+     'from-stop': 'von Halt',
+     frontpage: 'Startseite',
+@@ -490,6 +505,18 @@ const translations = {
      later: 'Später',
      leaves: 'Abfahrt',
      'leaving-at': 'Abfahrt',
@@ -1378,7 +1769,7 @@ index f3d2c3f..9ed455a 100644
      'likely-to-recommend':
        'Wie wahrscheinlich ist es, dass Sie unseren Service weiterempfehlen würden?',
      'likely-to-use':
-@@ -518,6 +536,7 @@ const translations = {
+@@ -518,6 +545,7 @@ const translations = {
      'map-layer-citybike': 'Leihrad-Stationen',
      'map-layer-park-and-ride': 'Park & Ride-Plätze',
      'map-layer-stop-bus': 'Bushaltestellen',
@@ -1386,7 +1777,7 @@ index f3d2c3f..9ed455a 100644
      'map-layer-stop-ferry': 'Fähren',
      'map-layer-stop-tram': 'Tramhaltestellen',
      'map-layer-terminal-bus': 'Busbahnhöfe',
-@@ -587,6 +606,7 @@ const translations = {
+@@ -587,6 +615,7 @@ const translations = {
      'option-less': 'Weniger',
      'option-more': 'Mehr',
      'option-most': 'Am meisten',
@@ -1394,7 +1785,7 @@ index f3d2c3f..9ed455a 100644
      or: 'oder',
      origin: 'Start',
      'origin-label-change': 'Abfahrt ändern',
-@@ -843,7 +863,7 @@ const translations = {
+@@ -843,7 +872,7 @@ const translations = {
      'accessibility-nolimit': 'No limits',
      'accessibility-statement': 'Accessibility statement',
      'add-favourite-bikeStation-failed-heading':
@@ -1403,7 +1794,7 @@ index f3d2c3f..9ed455a 100644
      'add-favourite-place-failed-heading': 'Unable to save location',
      'add-favourite-route-failed-heading': 'Saving the route failed',
      'add-favourite-station-failed-heading': 'Saving the station failed.',
-@@ -934,8 +954,11 @@ const translations = {
+@@ -934,8 +963,11 @@ const translations = {
      'bike-park-disclaimer-header': 'Park your bike',
      'bike-park-disclaimer-link': 'Read more about Park & Ride for bikes',
      'bike-station-disabled': 'The bike station is out of service.',
@@ -1416,7 +1807,7 @@ index f3d2c3f..9ed455a 100644
      'biketransport-only-bike': "I'm travelling only by bike",
      'biking-amount': 'Amount of biking',
      'biking-speed': 'Biking speed',
-@@ -943,6 +966,8 @@ const translations = {
+@@ -943,6 +975,8 @@ const translations = {
      'bus-express': 'Trunk bus',
      'bus-local': 'Neighbourhood bus',
      'bus-with-route-number': 'Bus {routeNumber} {headSign}',
@@ -1425,7 +1816,7 @@ index f3d2c3f..9ed455a 100644
      buy: 'Buy',
      'buy-ticket': 'How to buy a ticket',
      call: 'Call',
-@@ -966,23 +991,24 @@ const translations = {
+@@ -966,23 +1000,24 @@ const translations = {
      'choose-stop': 'Select stop',
      'choose-stop-or-vehicle': 'Select vehicle or stop',
      'choose-vehicle': 'Select vehicle',
@@ -1458,7 +1849,7 @@ index f3d2c3f..9ed455a 100644
      'citybike-start-using-info': 'More information',
      'citybike-station': 'Bike station {stationId}',
      'citybike-station-no-id': 'Bike station',
-@@ -1010,10 +1036,11 @@ const translations = {
+@@ -1010,10 +1045,11 @@ const translations = {
      'departure-is-canceled': '{modeInfo} {from}–{to} at {time} is cancelled',
      'departure-is-canceled-airplane': 'Flight {shortName}',
      'departure-is-canceled-bus': 'Bus {shortName}',
@@ -1472,7 +1863,22 @@ index f3d2c3f..9ed455a 100644
      'departure-list-update.sr-instructions':
        'The list of upcoming departures and departure times will update in real time.',
      'departure-page-sr': 'Trip {shortName} {destination} {time} information',
-@@ -1071,7 +1098,7 @@ const translations = {
+@@ -1060,6 +1096,14 @@ const translations = {
+     english: 'English',
+     explanations: 'Explanations',
+     'extra-info': 'More info',
++    'fare-disclaimer':
++      'Regular adult single-ride fares. Passes and discounts are not included.',
++    'fare-from': 'from {price}',
++    'fare-label': 'Fare',
++    'fare-leg': 'Fare: {fares}',
++    'fare-medium-cash': 'cash',
++    'fare-medium-clipper': 'Clipper',
++    'fare-summary-aria': 'Fare {fares}.',
+     'favourite-failed-text': 'Please try again in a while.',
+     'favourite-target': 'Favorite location',
+     ferry: 'Ferry',
+@@ -1071,7 +1115,7 @@ const translations = {
      'from-rail': 'train',
      'from-station': 'from station',
      'from-stop': 'from stop',
@@ -1481,7 +1887,7 @@ index f3d2c3f..9ed455a 100644
      frontpage: 'Frontpage',
      funicular: 'Funicular',
      'generic-cancelation': '{mode} {route} {headsign} at {time} is cancelled.',
-@@ -1165,10 +1192,10 @@ const translations = {
+@@ -1165,10 +1209,10 @@ const translations = {
      'itinerary-summary.bikeAndPublic-fallback-title':
        'Take your bike with you onboard',
      'itinerary-summary.bikeAndPublic-rail-subway-title':
@@ -1494,7 +1900,7 @@ index f3d2c3f..9ed455a 100644
      'itinerary-summary.bikePark-title': 'Leave your bike at a Park & Ride',
      'itinerary-summary.interline-wait':
        'The route number ({shortName}) and destination ({destination}) will change at the {stop} stop. Waiting time at the stop is {time}. Please wait onboard.',
-@@ -1185,6 +1212,16 @@ const translations = {
+@@ -1185,6 +1229,16 @@ const translations = {
      'leave-your-car-park-and-ride': 'Leave your car at Park & Ride site',
      leaves: 'Leaves',
      'leaving-at': 'Leaving at',
@@ -1511,7 +1917,7 @@ index f3d2c3f..9ed455a 100644
      lighting: 'Lighting',
      'likely-to-recommend':
        'How likely are you to recommend our service to your friends or colleagues?',
-@@ -1211,15 +1248,16 @@ const translations = {
+@@ -1211,15 +1265,16 @@ const translations = {
      'main-menu-label-open': 'Open the main menu',
      'main-mode': "I'm traveling by",
      map: 'Map',
@@ -1531,7 +1937,7 @@ index f3d2c3f..9ed455a 100644
      'map-layer-vehicles': 'Vehicles',
      'menu-faq': 'FAQ',
      'menu-feedback': 'Submit feedback',
-@@ -1229,15 +1267,16 @@ const translations = {
+@@ -1229,15 +1284,16 @@ const translations = {
      'minute-short': 'min',
      minutes: 'min',
      'minutes-or-route': 'Min / Route',
@@ -1551,7 +1957,7 @@ index f3d2c3f..9ed455a 100644
      'more-departures': 'More departures',
      'more-settings': 'More settings',
      'move-on-map': 'Move on the map',
-@@ -1253,12 +1292,13 @@ const translations = {
+@@ -1253,12 +1309,13 @@ const translations = {
      'nearest-stops': 'The closest stops',
      'nearest-stops-airplane': 'airports',
      'nearest-stops-bus': 'bus stops',
@@ -1567,7 +1973,7 @@ index f3d2c3f..9ed455a 100644
      'nearest-stops-update-location': 'Update {mode}',
      'nearest-stops-updated-location': 'Location on the map has changed',
      'network-error': 'Network error',
-@@ -1311,6 +1351,7 @@ const translations = {
+@@ -1311,6 +1368,7 @@ const translations = {
      'option-less': 'Calm',
      'option-more': 'Prompt',
      'option-most': 'Fast',
@@ -1575,7 +1981,7 @@ index f3d2c3f..9ed455a 100644
      or: 'or',
      origin: 'Origin',
      'origin-and-destination': 'Origin and destination',
-@@ -1332,17 +1373,17 @@ const translations = {
+@@ -1332,17 +1390,17 @@ const translations = {
      'pick-mode-airplane-enabled': 'Flight selected',
      'pick-mode-bus-disabled': 'Bus not selected',
      'pick-mode-bus-enabled': 'Bus selected',
@@ -1601,7 +2007,7 @@ index f3d2c3f..9ed455a 100644
      'pick-street-mode': 'My modes of transport',
      'place-route-or-keyword': 'Destination, route or stop',
      platform: 'Platform',
-@@ -1357,7 +1398,7 @@ const translations = {
+@@ -1357,7 +1415,7 @@ const translations = {
      'print-timetable': 'Weekly timetable',
      'privacy-statement': 'Privacy statement',
      'public-transport': 'Public transport',
@@ -1610,7 +2016,7 @@ index f3d2c3f..9ed455a 100644
      'rail-with-route-number': 'Train {routeNumber} {headSign}',
      'read-more': 'Read more',
      realtime: 'Real-time',
-@@ -1365,7 +1406,7 @@ const translations = {
+@@ -1365,7 +1423,7 @@ const translations = {
      releases: 'Releases',
      'remove-favourite': 'Remove from favorites',
      'remove-via-button-label': 'Remove via point {index}',
@@ -1619,7 +2025,7 @@ index f3d2c3f..9ed455a 100644
      'rent-scooter-at': 'Rent a kick scooter at {station} station',
      'required-ticket': 'Ticket required for the journey',
      'return-cycle-to': 'Return the bike:',
-@@ -1539,8 +1580,8 @@ const translations = {
+@@ -1539,8 +1597,8 @@ const translations = {
        'Show walking route. Duration {duration}, distance {length}',
      // eslint-disable-next-line sort-keys
      street: 'Street',
@@ -1630,7 +2036,7 @@ index f3d2c3f..9ed455a 100644
      'summary-page.description': '{from} - {to}',
      'summary-page.row-label': 'Itinerary suggestion {number}',
      'summary-page.title': 'Itinerary suggestions',
-@@ -1573,15 +1614,15 @@ const translations = {
+@@ -1573,15 +1631,15 @@ const translations = {
      timetable: 'Timetable',
      'to-frontpage': 'To the front page',
      'to-rail': 'train',
@@ -1681,6 +2087,286 @@ index 32991a2..7c0beef 100644
  };
  
  // Returns true if user is using unsupported browser
+diff --git a/app/util/fareUtils.js b/app/util/fareUtils.js
+index cd660c8..513e200 100644
+--- a/app/util/fareUtils.js
++++ b/app/util/fareUtils.js
+@@ -108,3 +108,275 @@ export const shouldShowFareInfo = config =>
+   config.availableTickets &&
+   Array.isArray(config.feedIds) &&
+   config.feedIds.some(feedId => config.availableTickets[feedId]);
++
++/**
++ * Fares from `Leg.fareProducts`: one product per fare medium (e.g. cash,
++ * Clipper) for every transit leg that could be priced. The price of the
++ * product is the amount charged at that leg, so the fare of an itinerary is
++ * the sum over its legs. See `fares` in the configuration.
++ */
++
++export const DEFAULT_FARE_CURRENCY = 'USD';
++
++/**
++ * Checks if fares from `Leg.fareProducts` should be shown.
++ *
++ * @param {*} config the configuration.
++ */
++export const isFaresEnabled = config =>
++  !!(config && config.fares && config.fares.enabled);
++
++/**
++ * Returns the ids of the fare media to show, an empty array if fares are
++ * not enabled.
++ *
++ * @param {*} config the configuration.
++ */
++export const getFareMedia = config =>
++  isFaresEnabled(config) && Array.isArray(config.fares.media)
++    ? config.fares.media
++    : [];
++
++const getMinorUnitFactor = digits =>
++  10 ** (Number.isInteger(digits) && digits >= 0 ? digits : 2);
++
++/**
++ * Returns what is charged at the given leg, one entry for each of the given
++ * fare media that the leg has a price for:
++ * { medium, mediumName, amount, cents, digits, currency, name }
++ * where amount is in major units, cents in minor units and name is the name
++ * of the fare product (or an explanation such as "free transfer from ...").
++ *
++ * @param {*} leg the leg.
++ * @param {string[]} media ids of the fare media.
++ */
++export const getLegFares = (leg, media) => {
++  const fareProducts =
++    (leg && Array.isArray(leg.fareProducts) && leg.fareProducts) || [];
++  const legFares = [];
++  (media || []).forEach(medium => {
++    const fareProduct = fareProducts.find(
++      use =>
++        use &&
++        use.product &&
++        use.product.medium &&
++        use.product.medium.id === medium &&
++        use.product.price &&
++        typeof use.product.price.amount === 'number' &&
++        Number.isFinite(use.product.price.amount),
++    );
++    if (fareProduct) {
++      const { product } = fareProduct;
++      const currency = product.price.currency || {};
++      const digits = Number.isInteger(currency.digits) ? currency.digits : 2;
++      legFares.push({
++        medium,
++        mediumName: product.medium.name || medium,
++        amount: product.price.amount,
++        cents: Math.round(product.price.amount * getMinorUnitFactor(digits)),
++        digits,
++        currency: currency.code || DEFAULT_FARE_CURRENCY,
++        name: product.name || '',
++      });
++    }
++  });
++  return legFares;
++};
++
++/**
++ * Returns the fare of an itinerary for each of the given fare media:
++ * { [medium]: { amount, currency, complete, hasTransit, priced, mediumName } }
++ * - amount: sum of what is charged at the legs, in major units
++ * - complete: false if some transit leg has no price for the medium, the
++ *   amount is then a lower bound
++ * - hasTransit: true if there is at least one transit leg
++ * - priced: true if at least one transit leg has a price for the medium
++ *
++ * @param {*} legs the (uncompressed) legs of the itinerary.
++ * @param {string[]} media ids of the fare media.
++ */
++export const getItineraryFares = (legs, media) => {
++  const transitLegs = (Array.isArray(legs) ? legs : []).filter(
++    leg => leg && leg.transitLeg === true,
++  );
++  const fares = {};
++  (media || []).forEach(medium => {
++    let cents = 0;
++    let digits = 2;
++    let currency = DEFAULT_FARE_CURRENCY;
++    let mediumName = medium;
++    let pricedLegs = 0;
++    transitLegs.forEach(leg => {
++      const [legFare] = getLegFares(leg, [medium]);
++      if (legFare) {
++        // summed in minor units (integers) to avoid floating point drift
++        cents += legFare.cents;
++        ({ digits, currency, mediumName } = legFare);
++        pricedLegs += 1;
++      }
++    });
++    fares[medium] = {
++      amount: cents / getMinorUnitFactor(digits),
++      currency,
++      complete: transitLegs.length > 0 && pricedLegs === transitLegs.length,
++      hasTransit: transitLegs.length > 0,
++      priced: pricedLegs > 0,
++      mediumName,
++    };
++  });
++  return fares;
++};
++
++/**
++ * Returns the fares of an itinerary that are worth showing, or null if the
++ * itinerary has no transit leg that could be priced. The first entry is the
++ * main fare (that of the first medium with a price), followed by the fares
++ * of the other media that differ from it:
++ * [{ medium, mediumName, amount, currency, complete, showMedium }]
++ * showMedium tells if the medium has to be named, which is not needed for
++ * the first of the given media.
++ *
++ * @param {*} legs the (uncompressed) legs of the itinerary.
++ * @param {string[]} media ids of the fare media, the main one first.
++ */
++export const getFareSummary = (legs, media) => {
++  if (!Array.isArray(media) || media.length === 0) {
++    return null;
++  }
++  const fares = getItineraryFares(legs, media);
++  const priced = media
++    .filter(medium => fares[medium].priced)
++    .map(medium => ({
++      medium,
++      mediumName: fares[medium].mediumName,
++      amount: fares[medium].amount,
++      currency: fares[medium].currency,
++      complete: fares[medium].complete,
++      showMedium: medium !== media[0],
++    }));
++  if (priced.length === 0) {
++    return null;
++  }
++  const [main, ...others] = priced;
++  return [
++    main,
++    ...others.filter(
++      fare =>
++        fare.amount !== main.amount ||
++        fare.currency !== main.currency ||
++        fare.complete !== main.complete,
++    ),
++  ];
++};
++
++/**
++ * Formats an amount of money, e.g. (2.5, 'USD') => '$2.50'.
++ *
++ * @param {number} amount the amount in major units.
++ * @param {string} currency ISO 4217 currency code.
++ * @param {string} locale locale of the number format.
++ */
++export const formatFare = (
++  amount,
++  currency = DEFAULT_FARE_CURRENCY,
++  locale = 'en-US',
++) => {
++  try {
++    return new Intl.NumberFormat(locale, {
++      style: 'currency',
++      currency,
++    }).format(amount);
++  } catch (error) {
++    return `${currency === DEFAULT_FARE_CURRENCY ? '$' : `${currency} `}${Number(
++      amount,
++    ).toFixed(2)}`;
++  }
++};
++
++const getFareMediumLabel = (medium, mediumName, formatMessage) =>
++  formatMessage({
++    id: `fare-medium-${medium}`,
++    defaultMessage: mediumName || medium,
++  });
++
++/**
++ * Formats the result of getFareSummary as text, for example
++ * '$8.10 · Clipper $5.10' or 'from $8.10'. Returns null if there is nothing
++ * to show.
++ *
++ * @param {*} fareSummary the result of getFareSummary.
++ * @param {*} formatMessage formatMessage of react-intl.
++ */
++export const formatFareSummary = (fareSummary, formatMessage) => {
++  if (!Array.isArray(fareSummary) || fareSummary.length === 0) {
++    return null;
++  }
++  return fareSummary
++    .map(fare => {
++      const price = formatFare(fare.amount, fare.currency);
++      const text = fare.complete
++        ? price
++        : formatMessage(
++            { id: 'fare-from', defaultMessage: 'from {price}' },
++            { price },
++          );
++      return fare.showMedium
++        ? `${getFareMediumLabel(
++            fare.medium,
++            fare.mediumName,
++            formatMessage,
++          )} ${text}`
++        : text;
++    })
++    .join(' · ');
++};
++
++/**
++ * Returns a text that tells what is charged at a leg, for example
++ * 'Fare: $3.00 cash · $2.85 Clipper', 'Fare: $2.50' if all media cost the
++ * same, or the explanation of the fare product (e.g. 'free transfer from
++ * Muni within 120 min') if nothing is charged. Returns null if the leg has
++ * no price.
++ *
++ * @param {*} leg the leg.
++ * @param {string[]} media ids of the fare media.
++ * @param {*} formatMessage formatMessage of react-intl.
++ */
++export const getLegFareText = (leg, media, formatMessage) => {
++  const legFares = getLegFares(leg, media);
++  if (legFares.length === 0) {
++    return null;
++  }
++  const free = formatMessage({
++    id: 'free-of-charge',
++    defaultMessage: 'Free',
++  });
++  if (legFares.every(fare => fare.cents === 0)) {
++    return legFares[0].name || free;
++  }
++  const first = legFares[0];
++  let fares;
++  if (
++    legFares.every(
++      fare => fare.cents === first.cents && fare.currency === first.currency,
++    )
++  ) {
++    fares = formatFare(first.amount, first.currency);
++  } else {
++    fares = legFares
++      .map(fare => {
++        const label = getFareMediumLabel(
++          fare.medium,
++          fare.mediumName,
++          formatMessage,
++        );
++        const text = `${formatFare(fare.amount, fare.currency)} ${label}`;
++        return fare.cents === 0 && fare.name ? `${text} (${fare.name})` : text;
++      })
++      .join(' · ');
++  }
++  return formatMessage(
++    { id: 'fare-leg', defaultMessage: 'Fare: {fares}' },
++    { fares },
++  );
++};
 diff --git a/app/util/geo-utils.js b/app/util/geo-utils.js
 index f152e59..5bc771d 100644
 --- a/app/util/geo-utils.js
@@ -2160,6 +2846,122 @@ index ff18ab4..82dd814 100644
  });
  
  export const mapLayerOptionsShape = PropTypes.shape({
+diff --git a/build/schema.graphql b/build/schema.graphql
+index d9e789a..1d88949 100644
+--- a/build/schema.graphql
++++ b/build/schema.graphql
+@@ -899,6 +899,98 @@ type fare {
+     components: [fareComponent]
+ }
+ 
++"""A container for both a fare product (a ticket) and its relationship to the itinerary."""
++type FareProductUse {
++    """
++    Represents the use of a single instance of a fare product throughout the itinerary. It can
++    be used to cross-reference and de-duplicate fare products that are applicable for more than one leg.
++    """
++    id: String!
++
++    """The purchasable fare product"""
++    product: FareProduct
++}
++
++"""A fare product (a ticket) to be bought by a passenger"""
++interface FareProduct {
++    """Identifier for the fare product."""
++    id: String!
++
++    """Human readable name of the product, for example example "Day pass" or "Single ticket"."""
++    name: String!
++
++    """The category of riders this product applies to, for example students or pensioners."""
++    riderCategory: RiderCategory
++
++    """
++    The 'medium' that this product applies to, for example "Oyster Card" or "Berlin Ticket App".
++    """
++    medium: FareMedium
++}
++
++"""The standard case of a fare product: it only has a single price to be paid by the passenger."""
++type DefaultFareProduct implements FareProduct {
++    """Identifier for the fare product."""
++    id: String!
++
++    """Human readable name of the product, for example example "Day pass" or "Single ticket"."""
++    name: String!
++
++    """The price of the product"""
++    price: Money!
++
++    """The category of riders this product applies to, for example students or pensioners."""
++    riderCategory: RiderCategory
++
++    """
++    The 'medium' that this product applies to, for example "Oyster Card" or "Berlin Ticket App".
++    """
++    medium: FareMedium
++}
++
++"""An amount of money."""
++type Money {
++    """The currency of this money amount."""
++    currency: Currency!
++
++    """
++    Money in the major currency unit, so 3.10 USD is represented as `3.1`.
++    """
++    amount: Float!
++}
++
++"""A currency"""
++type Currency {
++    """ISO-4217 currency code, for example `USD` or `EUR`."""
++    code: String!
++
++    """
++    Fractional digits of this currency. A value of 2 would express that in this currency
++    100 minor units make up one major unit.
++    """
++    digits: Int!
++}
++
++"""Category of riders a fare product applies to, for example students or pensioners."""
++type RiderCategory {
++    """ID of the category"""
++    id: String!
++
++    """Human readable name of the category."""
++    name: String
++}
++
++"""
++A 'medium' that a fare product applies to, for example cash, 'Oyster Card' or 'DB Navigator App'.
++"""
++type FareMedium {
++    """ID of the medium"""
++    id: String!
++
++    """Human readable name of the medium."""
++    name: String
++}
++
+ """Component of the fare (i.e. ticket) for a part of the itinerary"""
+ type fareComponent {
+     """ID of the ticket type. Corresponds to `fareId` in **TicketType**."""
+@@ -1383,6 +1475,12 @@ type Leg {
+     """
+     interlineWithPreviousLeg: Boolean
+ 
++    """
++    Fare products are purchasable tickets which may have an optional fare container or rider
++    category that limits who can buy them or how.
++    """
++    fareProducts: [FareProductUse]
++
+     dropOffBookingInfo: BookingInfo
+ 
+     pickupBookingInfo: BookingInfo
 diff --git a/digitransit-component/packages/digitransit-component-autosuggest/src/helpers/translations.js b/digitransit-component/packages/digitransit-component-autosuggest/src/helpers/translations.js
 index b619f18..e5af56e 100644
 --- a/digitransit-component/packages/digitransit-component-autosuggest/src/helpers/translations.js
@@ -2299,6 +3101,286 @@ index f2f06be..d81d53e 100644
  $citybike-color: #f2b62d;
  $citybike-off-color: #919191;
  $walk-color: #666;
+diff --git a/test/unit/util/fareUtils.test.js b/test/unit/util/fareUtils.test.js
+index ddaa79f..0f24705 100644
+--- a/test/unit/util/fareUtils.test.js
++++ b/test/unit/util/fareUtils.test.js
+@@ -1,10 +1,54 @@
+-import { getFares, mapFares } from '../../../app/util/fareUtils';
++import {
++  getFares,
++  mapFares,
++  isFaresEnabled,
++  getFareMedia,
++  getLegFares,
++  getItineraryFares,
++  getFareSummary,
++  formatFare,
++  formatFareSummary,
++  getLegFareText,
++} from '../../../app/util/fareUtils';
+ 
+ const defaultConfig = {
+   showTicketInformation: true,
+   fareMapping: fareId => fareId,
+ };
+ 
++const media = ['cash', 'clipper'];
++
++const fareProduct = (medium, amount, name = 'Adult single ride') => ({
++  id: `use-${medium}-${amount}`,
++  product: {
++    id: `product-${medium}`,
++    name,
++    price: { amount, currency: { code: 'USD', digits: 2 } },
++    medium: {
++      id: medium,
++      name: medium === 'cash' ? 'Cash or ticket' : 'Clipper',
++    },
++    riderCategory: { id: 'adult', name: 'Adult' },
++  },
++});
++
++const transitLeg = (cash, clipper, name) => ({
++  transitLeg: true,
++  fareProducts: [
++    ...(cash === undefined ? [] : [fareProduct('cash', cash, name)]),
++    ...(clipper === undefined ? [] : [fareProduct('clipper', clipper, name)]),
++  ],
++});
++
++const walkLeg = { transitLeg: false, fareProducts: [] };
++
++// minimal stand-in for formatMessage of react-intl
++const formatMessage = ({ defaultMessage }, values = {}) =>
++  Object.keys(values).reduce(
++    (message, key) => message.replace(`{${key}}`, values[key]),
++    defaultMessage,
++  );
++
+ describe('fareUtils', () => {
+   describe('mapFares', () => {
+     it('should return null for missing fares', () => {
+@@ -297,4 +341,219 @@ describe('fareUtils', () => {
+       expect(result.filter(fare => fare.isUnknown)).to.have.lengthOf(0);
+     });
+   });
++
++  describe('isFaresEnabled', () => {
++    it('should be false if fares are not configured', () => {
++      expect(isFaresEnabled({})).to.equal(false);
++      expect(isFaresEnabled(undefined)).to.equal(false);
++      expect(isFaresEnabled({ fares: { enabled: false, media } })).to.equal(
++        false,
++      );
++    });
++
++    it('should be true if fares are enabled', () => {
++      expect(isFaresEnabled({ fares: { enabled: true, media } })).to.equal(
++        true,
++      );
++    });
++  });
++
++  describe('getFareMedia', () => {
++    it('should return no media if fares are not enabled', () => {
++      expect(getFareMedia({})).to.deep.equal([]);
++      expect(getFareMedia({ fares: { enabled: false, media } })).to.deep.equal(
++        [],
++      );
++    });
++
++    it('should return the configured media if fares are enabled', () => {
++      expect(getFareMedia({ fares: { enabled: true, media } })).to.deep.equal(
++        media,
++      );
++    });
++  });
++
++  describe('getLegFares', () => {
++    it('should return an empty array for a leg without fare products', () => {
++      expect(getLegFares(walkLeg, media)).to.deep.equal([]);
++      expect(getLegFares({}, media)).to.deep.equal([]);
++      expect(getLegFares(null, media)).to.deep.equal([]);
++    });
++
++    it('should return one entry for each medium in the given order', () => {
++      const legFares = getLegFares(transitLeg(3, 2.85), media);
++      expect(legFares.length).to.equal(2);
++      expect(legFares[0].medium).to.equal('cash');
++      expect(legFares[0].mediumName).to.equal('Cash or ticket');
++      expect(legFares[0].amount).to.equal(3);
++      expect(legFares[0].cents).to.equal(300);
++      expect(legFares[0].currency).to.equal('USD');
++      expect(legFares[1].medium).to.equal('clipper');
++      expect(legFares[1].cents).to.equal(285);
++    });
++
++    it('should ignore media that were not asked for and products without a price', () => {
++      const leg = {
++        transitLeg: true,
++        fareProducts: [
++          fareProduct('paper', 4),
++          { id: 'x', product: { id: 'y', name: 'z', medium: { id: 'cash' } } },
++          { id: 'x', product: null },
++        ],
++      };
++      expect(getLegFares(leg, media)).to.deep.equal([]);
++    });
++  });
++
++  describe('getItineraryFares', () => {
++    it('should sum what is charged at the legs for each medium', () => {
++      const legs = [walkLeg, transitLeg(3, 2.85), walkLeg, transitLeg(2.6, 0)];
++      const fares = getItineraryFares(legs, media);
++      expect(fares.cash.amount).to.equal(5.6);
++      expect(fares.cash.currency).to.equal('USD');
++      expect(fares.cash.complete).to.equal(true);
++      expect(fares.cash.hasTransit).to.equal(true);
++      expect(fares.cash.priced).to.equal(true);
++      expect(fares.clipper.amount).to.equal(2.85);
++      expect(fares.clipper.complete).to.equal(true);
++    });
++
++    it('should not suffer from floating point drift', () => {
++      const legs = [transitLeg(0.1, 0.1), transitLeg(0.2, 0.2)];
++      expect(getItineraryFares(legs, media).cash.amount).to.equal(0.3);
++    });
++
++    it('should mark the fare incomplete if a transit leg has no price', () => {
++      const legs = [
++        transitLeg(3, 2.85),
++        { transitLeg: true, fareProducts: [] },
++        transitLeg(undefined, 2.5),
++      ];
++      const fares = getItineraryFares(legs, media);
++      expect(fares.cash.amount).to.equal(3);
++      expect(fares.cash.complete).to.equal(false);
++      expect(fares.clipper.amount).to.equal(5.35);
++      expect(fares.clipper.complete).to.equal(false);
++    });
++
++    it('should handle an itinerary without transit', () => {
++      const fares = getItineraryFares([walkLeg], media);
++      expect(fares.cash.amount).to.equal(0);
++      expect(fares.cash.complete).to.equal(false);
++      expect(fares.cash.hasTransit).to.equal(false);
++      expect(fares.cash.priced).to.equal(false);
++    });
++
++    it('should handle missing legs and media', () => {
++      expect(getItineraryFares(undefined, media).cash.hasTransit).to.equal(
++        false,
++      );
++      expect(getItineraryFares([transitLeg(3, 3)], [])).to.deep.equal({});
++    });
++  });
++
++  describe('getFareSummary', () => {
++    it('should return null without media, transit or prices', () => {
++      expect(getFareSummary([transitLeg(3, 3)], [])).to.equal(null);
++      expect(getFareSummary([walkLeg], media)).to.equal(null);
++      expect(
++        getFareSummary([{ transitLeg: true, fareProducts: [] }], media),
++      ).to.equal(null);
++    });
++
++    it('should return only the main fare if the others are equal', () => {
++      const summary = getFareSummary([transitLeg(2.5, 2.5)], media);
++      expect(summary.length).to.equal(1);
++      expect(summary[0].medium).to.equal('cash');
++      expect(summary[0].amount).to.equal(2.5);
++      expect(summary[0].complete).to.equal(true);
++      expect(summary[0].showMedium).to.equal(false);
++    });
++
++    it('should also return the fares that differ from the main fare', () => {
++      const summary = getFareSummary(
++        [transitLeg(3, 2.85), transitLeg(2.6, 0)],
++        media,
++      );
++      expect(summary.length).to.equal(2);
++      expect(summary[1].medium).to.equal('clipper');
++      expect(summary[1].amount).to.equal(2.85);
++      expect(summary[1].showMedium).to.equal(true);
++    });
++
++    it('should name the medium if the first medium has no price', () => {
++      const summary = getFareSummary([transitLeg(undefined, 2.85)], media);
++      expect(summary.length).to.equal(1);
++      expect(summary[0].medium).to.equal('clipper');
++      expect(summary[0].showMedium).to.equal(true);
++    });
++  });
++
++  describe('formatFare', () => {
++    it('should format US dollars with two decimals', () => {
++      expect(formatFare(2.5, 'USD')).to.equal('$2.50');
++      expect(formatFare(0, 'USD')).to.equal('$0.00');
++      expect(formatFare(12)).to.equal('$12.00');
++    });
++
++    it('should fall back if the currency is not supported', () => {
++      expect(formatFare(2.5, 'not a currency')).to.equal('not a currency 2.50');
++    });
++  });
++
++  describe('formatFareSummary', () => {
++    it('should return null if there is nothing to show', () => {
++      expect(formatFareSummary(null, formatMessage)).to.equal(null);
++      expect(formatFareSummary([], formatMessage)).to.equal(null);
++    });
++
++    it('should show the main fare and the fares that differ', () => {
++      const summary = getFareSummary(
++        [transitLeg(3, 2.85), transitLeg(5.1, 2.25)],
++        media,
++      );
++      expect(formatFareSummary(summary, formatMessage)).to.equal(
++        '$8.10 · Clipper $5.10',
++      );
++    });
++
++    it('should mark an incomplete fare', () => {
++      const summary = getFareSummary(
++        [transitLeg(3, 3), { transitLeg: true, fareProducts: [] }],
++        media,
++      );
++      expect(formatFareSummary(summary, formatMessage)).to.equal('from $3.00');
++    });
++  });
++
++  describe('getLegFareText', () => {
++    it('should return null if the leg has no price', () => {
++      expect(getLegFareText(walkLeg, media, formatMessage)).to.equal(null);
++      expect(getLegFareText(transitLeg(3, 2.85), [], formatMessage)).to.equal(
++        null,
++      );
++    });
++
++    it('should show one price if all media cost the same', () => {
++      expect(
++        getLegFareText(transitLeg(2.5, 2.5), media, formatMessage),
++      ).to.equal('Fare: $2.50');
++    });
++
++    it('should show the price of each medium if they differ', () => {
++      expect(
++        getLegFareText(transitLeg(3, 2.85), media, formatMessage),
++      ).to.equal('Fare: $3.00 Cash or ticket · $2.85 Clipper');
++    });
++
++    it('should show the explanation if nothing is charged', () => {
++      expect(
++        getLegFareText(
++          transitLeg(0, 0, 'free transfer from Muni within 120 min'),
++          media,
++          formatMessage,
++        ),
++      ).to.equal('free transfer from Muni within 120 min');
++    });
++  });
+ });
 diff --git a/test/unit/util/modeUtils.test.js b/test/unit/util/modeUtils.test.js
 index f7d4805..de43fa0 100644
 --- a/test/unit/util/modeUtils.test.js

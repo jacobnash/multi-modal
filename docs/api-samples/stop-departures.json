@@ -11,13 +11,13 @@
      {
       "realtime": true,
       "realtimeState": "UPDATED",
-      "scheduledDeparture": 21000,
-      "realtimeDeparture": 21084,
-      "departureDelay": 84,
+      "scheduledDeparture": 25800,
+      "realtimeDeparture": 26298,
+      "departureDelay": 498,
       "serviceDay": 1796198400,
       "headsign": "San Francisco International Airport",
       "trip": {
-       "gtfsId": "1:BA:1965120",
+       "gtfsId": "1:BA:1965124",
        "route": {
         "shortName": "Yellow-S",
         "longName": "Antioch to SF Int'l Airport SFO/Millbrae",
@@ -31,13 +31,13 @@
      {
       "realtime": true,
       "realtimeState": "UPDATED",
-      "scheduledDeparture": 21540,
-      "realtimeDeparture": 21769,
-      "departureDelay": 229,
+      "scheduledDeparture": 26340,
+      "realtimeDeparture": 26405,
+      "departureDelay": 65,
       "serviceDay": 1796198400,
       "headsign": "San Francisco International Airport",
       "trip": {
-       "gtfsId": "1:BA:1965163",
+       "gtfsId": "1:BA:1965167",
        "route": {
         "shortName": "Yellow-S",
         "longName": "Antioch to SF Int'l Airport SFO/Millbrae",
@@ -51,13 +51,13 @@
      {
       "realtime": true,
       "realtimeState": "UPDATED",
-      "scheduledDeparture": 22020,
-      "realtimeDeparture": 22163,
-      "departureDelay": 143,
+      "scheduledDeparture": 26820,
+      "realtimeDeparture": 26854,
+      "departureDelay": 34,
       "serviceDay": 1796198400,
       "headsign": "SFO Airport / Millbrae",
       "trip": {
-       "gtfsId": "1:BA:1965624",
+       "gtfsId": "1:BA:1965628",
        "route": {
         "shortName": "Red-S",
         "longName": "Richmond to SF Int'l Airport SFO/Millbrae",
@@ -71,13 +71,13 @@
      {
       "realtime": true,
       "realtimeState": "UPDATED",
-      "scheduledDeparture": 22200,
-      "realtimeDeparture": 22284,
+      "scheduledDeparture": 27000,
+      "realtimeDeparture": 27084,
       "departureDelay": 84,
       "serviceDay": 1796198400,
       "headsign": "San Francisco International Airport",
       "trip": {
-       "gtfsId": "1:BA:1965121",
+       "gtfsId": "1:BA:1965125",
        "route": {
         "shortName": "Yellow-S",
         "longName": "Antioch to SF Int'l Airport SFO/Millbrae",

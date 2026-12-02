@@ -3,3 +3,4 @@
 *.0sv
 *.zip
 *.osm.pbf
+__pycache__/

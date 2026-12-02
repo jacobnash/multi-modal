@@ -86,6 +86,13 @@ check "drive to Millbrae, then Caltrain: Stern Grove -> San Mateo" \
 n="$(curl -sS -m 60 -X POST "${PROXY}" -H 'Content-Type: application/json' --data '{"query":"{agencies{name}}"}' | jq '.data.agencies | length')"
 check "other queries pass through the proxy" "$([ "${n:-0}" -ge 30 ] && echo true || echo false)"
 
+echo "Fares (trip-proxy)"
+q='query($d:String!){plan(fromPlace:"Embarcadero::37.7930,-122.3965",toPlace:"West Portal::37.7409,-122.4660",date:$d,time:"08:30:00",numItineraries:1,transportModes:[{mode:WALK},{mode:TRAM}]){itineraries{legs{transitLeg startTime endTime route{gtfsId} from{stop{gtfsId}} to{stop{gtfsId}} fareProducts{id product{name ... on DefaultFareProduct{price{amount}} medium{id}}}}}}}'
+r="$(curl -sS -m 120 -X POST "${PROXY}" -H 'Content-Type: application/json' --data "$(jq -n --arg q "$q" --arg d "${DATE}" '{query:$q,variables:{d:$d}}')")"
+cash="$(jq -r '[.data.plan.itineraries[0].legs[].fareProducts[]? | select(.product.medium.id == "cash") | .product.price.amount] | add // empty' <<< "$r")"
+clipper="$(jq -r '[.data.plan.itineraries[0].legs[].fareProducts[]? | select(.product.medium.id == "clipper") | .product.price.amount] | add // empty' <<< "$r")"
+check "Muni ride is priced (cash ${cash:-?}, Clipper ${clipper:-?} dollars)" "$(jq -n --arg a "${cash:-0}" --arg b "${clipper:-0}" '($a|tonumber) > 0 and ($b|tonumber) > 0 and ($b|tonumber) <= ($a|tonumber)')"
+
 echo "Live arrivals"
 n="$(gql '{stop(id:"1:901901"){stoptimesWithoutPatterns(numberOfDepartures:20){realtime}}}' | jq '[.data.stop.stoptimesWithoutPatterns[] | select(.realtime)] | length')"
 if [ "${n:-0}" -gt 0 ]; then ok "511 live predictions are applied (${n} of the next 20 departures at Daly City BART)"; else printf '  --    %s\n' "no live predictions right now (needs API_511_KEY at start; none at night)"; fi

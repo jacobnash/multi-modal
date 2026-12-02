@@ -87,6 +87,10 @@ ENV BIKE_TYPES_ENABLED=${BIKE_TYPES_ENABLED}
 ARG LEG_SWAP_ENABLED=false
 ENV LEG_SWAP_ENABLED=${LEG_SWAP_ENABLED}
 
+# 'true' shows fares. Needs OTP_URL to point at trip-proxy, which computes them.
+ARG FARES_ENABLED=false
+ENV FARES_ENABLED=${FARES_ENABLED}
+
 ARG APP_TITLE=BikeTripPlanner
 ENV APP_TITLE=${APP_TITLE}
 ARG APP_DESCRIPTION='Plan trips with bike & transit'
