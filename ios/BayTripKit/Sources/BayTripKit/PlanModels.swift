@@ -66,6 +66,8 @@ public struct Leg: Decodable, Equatable, Sendable {
     public let transitLeg: Bool?
     public let rentedBike: Bool?
     public let headsign: String?
+    /// Filled in by the trip-proxy for transit legs that could be priced, see `Fares`.
+    public let fareProducts: [FareProductUse]?
     public let from: Place
     public let to: Place
     public let route: Route?
@@ -128,8 +130,6 @@ public struct Agency: Decodable, Equatable, Hashable, Sendable {
 public struct Trip: Decodable, Equatable, Sendable {
     public let gtfsId: String?
     public let tripHeadsign: String?
-    /// The backend currently answers null (with an entry in `errors`) for this field.
-    public let bikesAllowed: String?
 }
 
 public struct IntermediateStop: Decodable, Equatable, Sendable {

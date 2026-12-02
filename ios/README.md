@@ -2,7 +2,7 @@
 
 A native iPhone client (Swift, SwiftUI, iOS 17+) for the trip planner in this repository. It talks to the same backend as the web UI: trip planning through the trip-proxy (GraphQL) and the Pelias geocoder, as described in [docs/API.md](../docs/API.md). The map is Apple's (MapKit); the project's own tile server is not needed. No third-party dependencies, no API keys.
 
-> **Status: the app itself has never been compiled.** It was written on Linux, where there is no Xcode, iOS SDK or simulator. What *is* verified: all logic lives in the Swift package `BayTripKit/`, which builds on Linux and passes its unit tests there (102 tests against the captured requests and responses in `docs/api-samples/`). The SwiftUI views in `App/` and the XcodeGen project definition were only checked for syntax. Expect to fix a few things on the first build; see the [first build checklist](#first-build-checklist).
+> **Status: the app itself has never been compiled.** It was written on Linux, where there is no Xcode, iOS SDK or simulator. What *is* verified: all logic lives in the Swift package `BayTripKit/`, which builds on Linux and passes its unit tests there (111 tests against the captured requests and responses in `docs/api-samples/`). The SwiftUI views in `App/` and the XcodeGen project definition were only checked for syntax. Expect to fix a few things on the first build; see the [first build checklist](#first-build-checklist).
 
 ## What is where
 
@@ -69,11 +69,12 @@ On Linux: install a Swift toolchain from [swift.org](https://www.swift.org/insta
 
 - Search: from / to with autocomplete from the geocoder (addresses, places, stops and stations), current location as the start, swap, leave now / leave at / arrive by.
 - Options: transit modes (bus, light rail & streetcar, train, BART, ferry, cable car), operators, own bike (regular or e-bike, biking speed), Bay Wheels, walking speed, avoid walking, wheelchair, miles or kilometres. The choices are stored on the device.
+- Fares: the price of each trip with cash and with Clipper ("$12.20 · Clipper $12.05", one value when they are equal, "from $X" when a leg could not be priced), and per transit leg in the details, including free transfers. Regular adult single-ride fares; passes and discounts are not included.
 - Results: start and end time, duration, a strip of the legs with line names in the lines' colours, a live marker when the router applied real-time data.
 - Trip details: map with the legs and Bay Wheels docks (live bike counts, when zoomed in), the legs with times, platforms, stops and distances, departures of a stop, and per leg "Change this part": bike / drive / walk this part instead, drive / bike to here. The adjusted trip is shown with "Adjusted trip: …" and "Back to original".
 - Settings: server addresses with a connection test.
 
-Not in the app because the backend does not offer them: fares and service alerts.
+Not in the app because the backend does not offer it: service alerts.
 
 ## First build checklist
 
@@ -83,7 +84,7 @@ Things most likely to need a fix when this is compiled for the first time, rough
 2. **Actor isolation errors.** Views that create a model in `init` are marked `@MainActor` (`PlacePickerView`, `TripMapView`, `StopDeparturesView`, `BackendSettingsView`, `BayTripApp`). `DeviceLocation` is a `@MainActor` class with `nonisolated` CoreLocation delegate methods that hop back to the main actor. With a newer compiler or stricter settings these are the places that may need `@preconcurrency`, `nonisolated` or `Sendable` adjustments.
 3. **MapKit for SwiftUI details** in `TripMapView.swift`: `MapPolyline(coordinates:).stroke(_:style:)`, `Annotation` with `.annotationTitles(.hidden)`, `ForEach` inside the map content, `Circle().fill(...).stroke(...)`, `onMapCameraChange(frequency:)`.
 4. **Small type-inference spots:** `.contains(_:in:inverted:)` (a helper on `Binding` in `Bridging.swift`, used for the switches in `OptionsView`), the optional `Double` tags of the walking speed picker, `if case .place(let other)? = ...` in `PlacePickerView`.
-5. **SF Symbol names** are strings and not checked by the compiler. A wrong name shows an empty space: `tram.fill.tunnel` (BART), `train.side.front.car` (train), `cablecar.fill`, `ferry.fill`, `figure.walk.departure`, `flag.checkered`, `arrow.triangle.swap`, `dot.radiowaves.left.and.right`. They are in `LegPresentation.symbolName` (package) and the views.
+5. **SF Symbol names** are strings and not checked by the compiler. A wrong name shows an empty space: `tram.fill.tunnel` (BART), `train.side.front.car` (train), `cablecar.fill`, `ferry.fill`, `figure.walk.departure`, `flag.checkered`, `ticket`, `arrow.triangle.swap`, `dot.radiowaves.left.and.right`. They are in `LegPresentation.symbolName` (package) and the views.
 6. **App icon:** the asset catalog has an empty `AppIcon` slot, which gives a warning and a blank icon until a 1024×1024 image is added.
 7. **Signing:** fine for the simulator. For a real iPhone set your team in Signing & Capabilities (or `DEVELOPMENT_TEAM` in `project.yml`) and change the bundle identifier `org.baytrip.app` to one of your own.
 8. **Layout has never been seen.** Check the search form, the leg strip of trips with many legs (it falls back to icons only), the leg rows with their two buttons, Dynamic Type and dark mode.
@@ -93,7 +94,8 @@ Things most likely to need a fix when this is compiled for the first time, rough
 ## Design notes
 
 - The plan query is the one in `docs/api-samples/plan-query.graphql` plus the three rider settings above; `PlanRequestTests.testQueryIsTheSampleQueryPlusRiderSettings` compares them.
-- The router currently answers `errors` for `trip.bikesAllowed` next to complete itineraries (see the samples). The client treats `errors` as fatal only when there is no data.
+- OpenTripPlanner can answer `errors` for a single field next to complete itineraries (it did for `trip.bikesAllowed`, which is no longer requested). The client treats `errors` as fatal only when there is no data.
+- Fares come from the trip-proxy in `fareProducts` on legs (see "Fares" in docs/API.md). Totals are computed in integer cents in `Fares.swift`; a trip without priced transit shows no fare at all rather than "free", because Bay Wheels rides are not priced.
 - Places from the geocoder are sent to the router by coordinates, also stops and stations. Leg swaps carry the stop id where an end is a transit stop, as the proxy requires.
 - With an own bike switched on, Bay Wheels is not used (own bike + transit is requested). "Leave now" is fixed to the moment of the search, so an adjusted trip is planned for the same time as the original.
 - The walking speed picker has no value by default, which leaves the router's default (1.33 m/s) in place.

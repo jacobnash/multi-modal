@@ -58,7 +58,9 @@ struct ResultsView: View {
                         }
                     }
                 } footer: {
-                    Text("Times are Pacific time.")
+                    Text(model.itineraries.contains { ItineraryPresentation($0).fare != nil }
+                        ? "\(Fares.disclaimer) Times are Pacific time."
+                        : "Times are Pacific time.")
                 }
             }
         }
@@ -106,6 +108,11 @@ struct ItineraryRow: View {
                     .font(.headline)
             }
             LegStrip(legs: presentation.stripLegs)
+            if let fare = presentation.fare {
+                Text(fare)
+                    .font(.subheadline.weight(.medium))
+                    .accessibilityLabel("Fare \(fare)")
+            }
             let summary = presentation.summary(units: units)
             if !summary.isEmpty {
                 Text(summary)

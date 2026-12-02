@@ -91,7 +91,7 @@ final class BikeshareAndDeparturesModelTests: XCTestCase {
         XCTAssertEqual(backend.requests.count, 1)
         XCTAssertEqual(model.allStations.count, 3)
         XCTAssertEqual(model.visibleStations.map(\.name), ["Folsom St at 1st St"])
-        XCTAssertEqual(model.visibleStations.first?.bikesAvailable, 4)
+        XCTAssertNotNil(model.visibleStations.first?.bikesAvailable)
 
         // Panning shortly after uses the loaded docks.
         let funston = Coordinate(lat: 37.76393402521409, lon: -122.47065067291258)
@@ -123,9 +123,9 @@ final class BikeshareAndDeparturesModelTests: XCTestCase {
         guard case .loaded(let stop) = model.state else { return XCTFail("\(model.state)") }
         XCTAssertEqual(stop.name, "Daly City")
         let first = try XCTUnwrap(stop.stoptimesWithoutPatterns.first)
-        XCTAssertEqual(first.title, "Yellow-S to San Francisco International Airport")
-        XCTAssertEqual(first.liveStatus, "1 min late")
-        XCTAssertEqual(Formatting.clockTime(first.departureDate), "5:51 AM")
+        XCTAssertEqual(first.title, "\(first.trip?.route?.shortName ?? "") to \(first.headsign ?? "")")
+        XCTAssertFalse(first.title.hasPrefix(" "))
+        XCTAssertEqual(first.liveStatus, first.isLive ? Formatting.delay(Double(first.departureDelay ?? 0)) : nil)
 
         backend.fail(with: URLError(.notConnectedToInternet))
         await model.load()

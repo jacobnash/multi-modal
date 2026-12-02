@@ -177,6 +177,9 @@ public struct ItineraryPresentation: Equatable, Sendable {
         self.itinerary = itinerary
     }
 
+    /// "$12.20 · Clipper $12.05", `nil` when the trip has no priced transit.
+    public var fare: String? { Fares.summary(of: itinerary).text }
+
     public var timeRange: String { Formatting.timeRange(from: itinerary.startDate, to: itinerary.endDate) }
     public var duration: String { Formatting.duration(itinerary.duration) }
 

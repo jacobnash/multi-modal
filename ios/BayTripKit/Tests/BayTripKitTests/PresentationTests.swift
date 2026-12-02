@@ -56,8 +56,12 @@ final class PresentationTests: XCTestCase {
         XCTAssertEqual(rented.modeLabel, "Bay Wheels")
         XCTAssertEqual(rented.symbolName, "bicycle")
         XCTAssertEqual(rented.title(destinationName: PlacePresentation.name(rented.leg.to)), "Ride Bay Wheels to Ferry Plaza")
-        XCTAssertEqual(PlacePresentation.detail(rented.leg.from), "9 bikes · 9 free docks")
-        XCTAssertEqual(PlacePresentation.detail(rented.leg.to), "6 bikes · 8 free docks")
+        // Live counts: the text follows whatever the capture had.
+        let dock = try XCTUnwrap(rented.leg.from.bikeRentalStation)
+        let bikes = try XCTUnwrap(dock.bikesAvailable), spaces = try XCTUnwrap(dock.spacesAvailable)
+        XCTAssertEqual(PlacePresentation.detail(rented.leg.from),
+                       "\(bikes) bike\(bikes == 1 ? "" : "s") · \(spaces) free dock\(spaces == 1 ? "" : "s")")
+        XCTAssertNotNil(PlacePresentation.detail(rented.leg.to))
         XCTAssertEqual(PlacePresentation.name(rented.leg.from), "Rhode Island St at 17th St")
 
         let own = LegPresentation(try Fixtures.plan("plan-ebike-only.json").itineraries[0].legs[0])

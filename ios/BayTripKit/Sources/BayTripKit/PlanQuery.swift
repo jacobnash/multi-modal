@@ -21,10 +21,11 @@ public enum PlanQuery {
               startTime endTime duration walkDistance elevationGained elevationLost
               legs {
                 mode startTime endTime duration distance realTime departureDelay arrivalDelay transitLeg rentedBike headsign
+                fareProducts { id product { id name ... on DefaultFareProduct { price { amount currency { code digits } } } medium { id name } riderCategory { id name } } }
                 from { name lat lon stop { gtfsId code platformCode } bikeRentalStation { stationId name bikesAvailable spacesAvailable networks } }
                 to { name lat lon stop { gtfsId code platformCode } bikeRentalStation { stationId name bikesAvailable spacesAvailable networks } }
                 route { gtfsId shortName longName mode color textColor agency { gtfsId name } }
-                trip { gtfsId tripHeadsign bikesAllowed }
+                trip { gtfsId tripHeadsign }
                 intermediateStops { name lat lon }
                 legGeometry { length points }
                 steps { distance relativeDirection absoluteDirection streetName lat lon }

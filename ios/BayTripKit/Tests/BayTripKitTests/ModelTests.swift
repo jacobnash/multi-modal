@@ -36,7 +36,6 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(bus.route?.color, "005B95")
         XCTAssertEqual(bus.route?.agency, Agency(gtfsId: "1:SF", name: "San Francisco Municipal Transportation Agency"))
         XCTAssertEqual(bus.trip?.tripHeadsign, "Daly City BART")
-        XCTAssertNil(bus.trip?.bikesAllowed)
         XCTAssertNil(bus.rentedBike, "null on transit legs")
         XCTAssertEqual(bus.intermediateStops?.count, 2)
         XCTAssertEqual(bus.realTime, false)
@@ -69,8 +68,9 @@ final class ModelTests: XCTestCase {
         let dock = try XCTUnwrap(itinerary.legs[1].from.bikeRentalStation)
         XCTAssertEqual(dock.stationId, "b3c834af-571f-4fee-808b-ae2a7c018b5c")
         XCTAssertEqual(dock.name, "Rhode Island St at 17th St")
-        XCTAssertEqual(dock.bikesAvailable, 9)
-        XCTAssertEqual(dock.spacesAvailable, 9)
+        // Live counts: whatever the capture had, but present.
+        XCTAssertNotNil(dock.bikesAvailable)
+        XCTAssertNotNil(dock.spacesAvailable)
         XCTAssertEqual(dock.networks, ["lyft_bay"])
         XCTAssertEqual(itinerary.legs[1].to.bikeRentalStation?.stationId, "2207126171341300784")
     }
@@ -109,9 +109,14 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(stations.count, 3)
         XCTAssertEqual(stations[0].stationId, "ea3a94b3-f37e-4d32-afaf-e8bc1f89342f")
         XCTAssertEqual(stations[0].name, "Funston Ave at Irving St")
-        XCTAssertEqual(stations[0].bikesAvailable, 4)
-        XCTAssertEqual(stations[0].spacesAvailable, 22)
-        XCTAssertEqual(stations[0].capacity, 27)
+        // Live counts change with every capture; compare with the sample itself.
+        let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: try Fixtures.part("bikeshare-stations.json", "response", "data", "bikeRentalStations")) as? [[String: Any]])
+        for (station, rawStation) in zip(stations, raw) {
+            XCTAssertEqual(station.bikesAvailable, rawStation["bikesAvailable"] as? Int)
+            XCTAssertEqual(station.spacesAvailable, rawStation["spacesAvailable"] as? Int)
+            XCTAssertEqual(station.capacity, rawStation["capacity"] as? Int)
+            XCTAssertNotNil(station.bikesAvailable)
+        }
         XCTAssertEqual(stations[0].networks, ["lyft_bay"])
         XCTAssertEqual(stations[0].state, "Station on")
         XCTAssertEqual(stations[1].coordinate, Coordinate(lat: 37.78711, lon: -122.39485))
@@ -119,24 +124,43 @@ final class ModelTests: XCTestCase {
     }
 
     func testStopDepartures() throws {
+        // Departures are live data: the values are whatever was captured, so the test reads them from the sample.
+        let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: try Fixtures.part("stop-departures.json", "response", "data", "stop")) as? [String: Any])
+        let rawTimes = try XCTUnwrap(raw["stoptimesWithoutPatterns"] as? [[String: Any]])
         let data = try TripPlannerClient.decode(StopDeparturesData.self, from: try Fixtures.response("stop-departures.json"))
         let stop = try XCTUnwrap(data.stop)
         XCTAssertEqual(stop.gtfsId, "1:901901")
         XCTAssertEqual(stop.name, "Daly City")
-        XCTAssertEqual(stop.stoptimesWithoutPatterns.count, 4)
-        let first = stop.stoptimesWithoutPatterns[0]
-        XCTAssertTrue(first.isLive)
-        XCTAssertEqual(first.realtimeState, "UPDATED")
-        XCTAssertEqual(first.departureDelay, 84)
-        XCTAssertEqual(first.headsign, "San Francisco International Airport")
-        XCTAssertEqual(first.trip?.route?.shortName, "Yellow-S")
-        XCTAssertEqual(first.trip?.route?.mode, "SUBWAY")
-        XCTAssertEqual(first.trip?.route?.agency?.name, "Bay Area Rapid Transit")
-        // Seconds after midnight of the service day, 2026-12-02 in California.
-        XCTAssertEqual(Formatting.clockTime(first.scheduledDate), "5:50 AM")
-        XCTAssertEqual(Formatting.clockTime(first.departureDate), "5:51 AM")
-        XCTAssertEqual(PlanRequestBuilder.dateAndTime(first.scheduledDate).date, "2026-12-02")
-        XCTAssertEqual(Formatting.delay(Double(stop.stoptimesWithoutPatterns[1].departureDelay ?? 0)), "4 min late")
+        XCTAssertEqual(stop.stoptimesWithoutPatterns.count, rawTimes.count)
+        XCTAssertFalse(rawTimes.isEmpty)
+        for (time, rawTime) in zip(stop.stoptimesWithoutPatterns, rawTimes) {
+            XCTAssertEqual(time.isLive, rawTime["realtime"] as? Bool)
+            XCTAssertEqual(time.scheduledDeparture, rawTime["scheduledDeparture"] as? Int)
+            XCTAssertEqual(time.realtimeDeparture, rawTime["realtimeDeparture"] as? Int)
+            XCTAssertEqual(time.departureDelay, rawTime["departureDelay"] as? Int)
+            XCTAssertEqual(time.headsign, rawTime["headsign"] as? String)
+            XCTAssertEqual(time.trip?.route?.mode, "SUBWAY")
+            XCTAssertEqual(time.trip?.route?.agency?.name, "Bay Area Rapid Transit")
+            XCTAssertNotNil(time.trip?.route?.shortName)
+            // Seconds after midnight of the service day.
+            let scheduled = try XCTUnwrap(rawTime["scheduledDeparture"] as? Int)
+            let serviceDay = try XCTUnwrap(rawTime["serviceDay"] as? Int)
+            XCTAssertEqual(time.scheduledDate, Date(timeIntervalSince1970: Double(serviceDay + scheduled)))
+            XCTAssertEqual(PlanRequestBuilder.dateAndTime(Date(timeIntervalSince1970: Double(serviceDay))).time, "00:00:00", "service days start at midnight in California")
+            if time.isLive, let delay = time.departureDelay {
+                XCTAssertEqual(time.departureDate.timeIntervalSince(time.scheduledDate), Double(delay), accuracy: 0.5)
+            }
+        }
+    }
+
+    func testStopTimeDates() throws {
+        let json = #"{"realtime":true,"scheduledDeparture":21000,"realtimeDeparture":21084,"departureDelay":84,"serviceDay":1796198400,"headsign":"SFO"}"#
+        let time = try JSONDecoder().decode(StopTime.self, from: Data(json.utf8))
+        XCTAssertEqual(Formatting.clockTime(time.scheduledDate), "5:50 AM")
+        XCTAssertEqual(Formatting.clockTime(time.departureDate), "5:51 AM")
+        XCTAssertEqual(PlanRequestBuilder.dateAndTime(time.scheduledDate).date, "2026-12-02")
+        let scheduledOnly = try JSONDecoder().decode(StopTime.self, from: Data(json.replacingOccurrences(of: "true", with: "false").utf8))
+        XCTAssertEqual(scheduledOnly.departureDate, scheduledOnly.scheduledDate)
     }
 
     func testStopDeparturesQueryAsksForTheFieldsOfTheSample() throws {

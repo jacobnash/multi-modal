@@ -33,12 +33,20 @@ final class ClientTests: XCTestCase {
     }
 
     func testFieldErrorsNextToDataAreNotFatal() async throws {
-        // The samples carry `errors` about `bikesAllowed` next to complete itineraries.
-        let raw = try JSONSerialization.jsonObject(with: try Fixtures.part("plan-walk-transit.json", "response")) as? [String: Any]
-        XCTAssertEqual((raw?["errors"] as? [Any])?.count, 8)
-        let client = TripPlannerClient(endpoint: endpoint, transport: StubTransport(try Fixtures.response("plan-walk-transit.json")))
+        // OpenTripPlanner reports an error for a single field and still delivers the rest (it did so for
+        // `trip.bikesAllowed`, which the query no longer selects). Such an answer must not fail the call.
+        var answer = try XCTUnwrap(JSONSerialization.jsonObject(with: try Fixtures.part("plan-walk-transit.json", "response")) as? [String: Any])
+        XCTAssertNil(answer["errors"], "the samples are clean now")
+        answer["errors"] = [["message": "Can't serialize value (/plan/itineraries[0]/legs[1]/trip/x)", "path": ["plan"]]]
+        let response = HTTPResponse(statusCode: 200, body: try JSONSerialization.data(withJSONObject: answer))
+        let client = TripPlannerClient(endpoint: endpoint, transport: StubTransport(response))
         let plan = try await client.plan(try Fixtures.requestVariables("plan-walk-transit.json"))
         XCTAssertEqual(plan.itineraries.first?.legs.count, 7)
+    }
+
+    func testQueryDoesNotAskForTheBrokenField() {
+        XCTAssertFalse(PlanQuery.text.contains("bikesAllowed"))
+        XCTAssertTrue(PlanQuery.text.contains("fareProducts"))
     }
 
     func testLegSwapPlanSendsTheCursor() async throws {

@@ -47,6 +47,15 @@ struct ItineraryDetailView: View {
                     Text(presentation.duration)
                         .font(.headline)
                 }
+                if let fare = presentation.fare {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(fare)
+                            .font(.body.weight(.medium))
+                        Text(Fares.disclaimer)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 let summary = presentation.summary(units: units)
                 if !summary.isEmpty {
                     Text(summary)
@@ -120,6 +129,10 @@ struct LegRow: View {
                     Text(presentation.subtitle(operators: operators, units: units))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    if let fare = Fares.text(for: leg) {
+                        Label(fare, systemImage: "ticket")
+                            .font(.footnote)
+                    }
                     if let status = presentation.liveDepartureStatus {
                         HStack(spacing: 4) {
                             LiveDot(isDelayed: presentation.isDelayed)
