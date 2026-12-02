@@ -1,0 +1,104 @@
+# Xcode project definition for XcodeGen (https://github.com/yonaskolb/XcodeGen).
+# Generate the project with:  cd ios && xcodegen
+# The generated BayTrip.xcodeproj and App/Info.plist are not committed.
+#
+# NOT YET BUILT: this file and the SwiftUI sources in App/ were written without
+# Xcode. See README.md, "First build checklist".
+name: BayTrip
+
+options:
+  bundleIdPrefix: org.baytrip
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  BayTripKit:
+    path: BayTripKit
+
+targets:
+  BayTrip:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: BayTripKit
+        product: BayTripKit
+      - package: BayTripKit
+        product: BayTripAppModel
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Bay Trip
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        ITSAppUsesNonExemptEncryption: false
+        # "Current location" as the start of a trip.
+        NSLocationWhenInUseUsageDescription: Your location is used as the starting point of a trip when you choose "Current location". It is sent only to the trip planner server set in Settings.
+        # Plain HTTP is allowed for local addresses only (localhost, *.local, unqualified
+        # host names), so the simulator can talk to a stack started with `make start`.
+        # A hosted backend must use HTTPS.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.baytrip.app
+        PRODUCT_NAME: BayTrip
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        # Set your team here or in Xcode (Signing & Capabilities) to run on a real iPhone.
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic
+
+  BayTripTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AppTests
+    dependencies:
+      - target: BayTrip
+      - package: BayTripKit
+        product: BayTripKit
+      - package: BayTripKit
+        product: BayTripAppModel
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.baytrip.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/BayTrip.app/BayTrip
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  BayTrip:
+    build:
+      targets:
+        BayTrip: all
+        BayTripTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - BayTripTests
+        # The package's own tests (the same ones `swift test` runs).
+        - package: BayTripKit/BayTripKitTests
+        - package: BayTripKit/BayTripAppModelTests
+    archive:
+      config: Release
