@@ -60,6 +60,13 @@ check "with a bike, no Muni light rail or cable car: Embarcadero -> West Portal"
 it="$(plan 37.7846 -122.4078 37.8066 -122.4205 "${WALK_TRANSIT}")"
 check "cable car: Powell & Market -> Hyde & Beach" "$(has "$it" '.mode == "CABLE_CAR"')"
 
+it="$(plan 37.7362 -122.4788 37.553958 -122.30001 "${WALK_TRANSIT}")"
+check "three operators in one trip: Stern Grove -> 1825 S Grant St, San Mateo" \
+  "$(jq -r 'any(.[]; ([.legs[] | select(.route) | .route.agency.name] | unique | length) >= 3)' <<< "$it")"
+
+it="$(gql "{plan(from:{lat:37.7362,lon:-122.4788},to:{lat:37.553958,lon:-122.30001},date:\"${DATE}\",time:\"08:30:00\",transportModes:[{mode:BICYCLE}],bikeSpeed:6.94,optimize:TRIANGLE,triangle:{safetyFactor:0.5,slopeFactor:0.1,timeFactor:0.4}){itineraries{duration legs{mode}}}}" | jq -c '.data.plan.itineraries // []')"
+check "e-bike profile is accepted by the router" "$(has "$it" '.mode == "BICYCLE"')"
+
 it="$(plan 37.7605 -122.4009 37.7955 -122.3937 '{mode:BICYCLE,qualifier:RENT},{mode:WALK}')"
 check "Bay Wheels: Potrero Hill -> Ferry Building" "$(has "$it" '.rentedBike == true')"
 
@@ -73,6 +80,8 @@ r="$(curl -sS -m 30 "${PELIAS}/v1/autocomplete?text=Embarcadero&focus.point.lat=
 check "\"Embarcadero\" finds a transit station" "$(jq -r 'any(.features[]; .properties.layer == "station")' <<< "$r")"
 r="$(curl -sS -m 30 "${PELIAS}/v1/search?text=700%204th%20St%20San%20Francisco")"
 check "street address search" "$(jq -r 'any(.features[]; .properties.layer == "address")' <<< "$r")"
+r="$(curl -sS -m 30 "${PELIAS}/v1/search?text=1825%20S%20Grant%20St%2C%20San%20Mateo")"
+check "address outside San Francisco: 1825 S Grant St, San Mateo" "$(jq -r 'any(.features[]; .properties.layer == "address" and (.properties.label | test("San Mateo")))' <<< "$r")"
 r="$(curl -sS -m 30 "${PELIAS}/v1/reverse?point.lat=37.7955&point.lon=-122.3937")"
 check "reverse geocoding" "$(jq -r '(.features | length) > 0' <<< "$r")"
 

@@ -259,6 +259,7 @@ services:
         DISTANCE_UNITS: ${DISTANCE_UNITS:-metric}
         BIKESHARE_NETWORKS: ${BIKESHARE_NETWORKS:-{}}
         OPERATOR_FILTERS: ${OPERATOR_FILTERS:-[]}
+        BIKE_TYPES_ENABLED: ${BIKE_TYPES_ENABLED:-false}
         APP_TITLE: ${APP_TITLE:-BikeTripPlanner}
         APP_DESCRIPTION: ${APP_DESCRIPTION:-Plan trips with bike & transit}
         FEEDBACK_URL: ${FEEDBACK_URL:-https://github.com/langbein-daniel/BikeTripPlanner/issues}

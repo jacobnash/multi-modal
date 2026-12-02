@@ -78,6 +78,10 @@ ENV BIKESHARE_NETWORKS=${BIKESHARE_NETWORKS}
 ARG OPERATOR_FILTERS='[]'
 ENV OPERATOR_FILTERS=${OPERATOR_FILTERS}
 
+# 'true' offers a choice between regular bike and e-bike in the trip settings.
+ARG BIKE_TYPES_ENABLED=false
+ENV BIKE_TYPES_ENABLED=${BIKE_TYPES_ENABLED}
+
 ARG APP_TITLE=BikeTripPlanner
 ENV APP_TITLE=${APP_TITLE}
 ARG APP_DESCRIPTION='Plan trips with bike & transit'
