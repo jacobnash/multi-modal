@@ -1,3 +1,252 @@
+diff --git a/app/component/CableCarLeg.js b/app/component/CableCarLeg.js
+new file mode 100644
+index 0000000..f963cd1
+--- /dev/null
++++ b/app/component/CableCarLeg.js
+@@ -0,0 +1,27 @@
++import PropTypes from 'prop-types';
++import React from 'react';
++import { FormattedMessage } from 'react-intl';
++
++import TransitLeg from './TransitLeg';
++
++const CableCarLeg = ({ leg, ...props }) => (
++  <TransitLeg mode="CABLE_CAR" leg={leg} {...props}>
++    <FormattedMessage
++      id="cable_car-with-route-number"
++      values={{
++        routeNumber: leg.route && leg.route.shortName,
++        headSign: leg.trip && leg.trip.tripHeadsign,
++      }}
++      defaultMessage="Cable car {routeNumber} {headSign}"
++    />
++  </TransitLeg>
++);
++
++CableCarLeg.propTypes = {
++  leg: PropTypes.object.isRequired,
++  index: PropTypes.number.isRequired,
++  focusAction: PropTypes.func.isRequired,
++  interliningWait: PropTypes.number,
++  isNextLegInterlining: PropTypes.bool,
++};
++export default CableCarLeg;
+diff --git a/app/component/CustomizeSearchNew.js b/app/component/CustomizeSearchNew.js
+index e987acb..12a7c09 100644
+--- a/app/component/CustomizeSearchNew.js
++++ b/app/component/CustomizeSearchNew.js
+@@ -11,9 +11,13 @@ import WalkingOptionsSection from './customizesearch/WalkingOptionsSection';
+ import AccessibilityOptionSection from './customizesearch/AccessibilityOptionSection';
+ import TransferOptionsSection from './customizesearch/TransferOptionsSection';
+ import CityBikeNetworkSelector from './customizesearch/CityBikeNetworkSelector';
++import OperatorFilterSection from './customizesearch/OperatorFilterSection';
+ import { showModeSettings, useCitybikes } from '../util/modeUtils';
+ import ScrollableWrapper from './ScrollableWrapper';
+-import { getDefaultSettings } from '../util/planParamUtil';
++import {
++  getDefaultSettings,
++  getOperatorFilterOperators,
++} from '../util/planParamUtil';
+ import { getCitybikeNetworks } from '../util/citybikes';
+ 
+ class CustomizeSearch extends React.Component {
+@@ -112,6 +116,13 @@ class CustomizeSearch extends React.Component {
+               />
+             </div>
+           </div>
++          {getOperatorFilterOperators(config).length > 0 && (
++            <div className="settings-section">
++              <div className="settings-option-container">
++                <OperatorFilterSection config={config} />
++              </div>
++            </div>
++          )}
+           {useCitybikes(config?.cityBike?.networks, config) && (
+             <div className="settings-section">
+               <div className="settings-option-container">
+diff --git a/app/component/Icon.js b/app/component/Icon.js
+index a486b94..b3a4cd0 100644
+--- a/app/component/Icon.js
++++ b/app/component/Icon.js
+@@ -1,6 +1,7 @@
+ import PropTypes from 'prop-types';
+ import React from 'react';
+ import cx from 'classnames';
++import { IconAliases } from '../constants';
+ 
+ const isBadgeTextLong = badgeText => badgeText.length > 1 || badgeText > 9;
+ 
+@@ -90,7 +91,7 @@ function Icon({
+         {backgroundShape === 'circle' && (
+           <circle className="icon-circle" cx="20" cy="20" fill="white" r="20" />
+         )}
+-        {!dataURI && <use xlinkHref={`#${img}`} />}
++        {!dataURI && <use xlinkHref={`#${IconAliases[img] || img}`} />}
+         {dataURI && (
+           <image href={dataURI} x={0} y={0} width="100%" height="100%" />
+         )}
+@@ -158,7 +159,9 @@ Icon.asString = ({
+           ? '<circle className="icon-circle" cx="20" cy="20" fill="white" r="20" />'
+           : ''
+       }
+-      <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#${img}"/>
++      <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#${
++        IconAliases[img] || img
++      }"/>
+     </svg>
+     ${IconBadge.asString(badgeFill, badgeText, badgeTextFill)}
+   </span>
+diff --git a/app/component/ItineraryLegs.js b/app/component/ItineraryLegs.js
+index 966e6d5..bec9064 100644
+--- a/app/component/ItineraryLegs.js
++++ b/app/component/ItineraryLegs.js
+@@ -29,6 +29,7 @@ import { addAnalyticsEvent } from '../util/analyticsUtils';
+ import ItineraryProfile from './ItineraryProfile';
+ import BikeParkLeg from './BikeParkLeg';
+ import FunicularLeg from './FunicularLeg';
++import CableCarLeg from './CableCarLeg';
+ 
+ class ItineraryLegs extends React.Component {
+   static childContextTypes = {
+@@ -259,6 +260,15 @@ class ItineraryLegs extends React.Component {
+             focusAction={this.focus(leg.from)}
+           />,
+         );
++      } else if (leg.mode === 'CABLE_CAR' && !leg.interlineWithPreviousLeg) {
++        legs.push(
++          <CableCarLeg
++            index={j}
++            leg={leg}
++            interliningLegs={interliningLegs}
++            focusAction={this.focus(leg.from)}
++          />,
++        );
+       } else if (leg.mode === 'RAIL' && !leg.interlineWithPreviousLeg) {
+         legs.push(
+           <RailLeg
+diff --git a/app/component/MapLayersDialogContent.js b/app/component/MapLayersDialogContent.js
+index 8ad35c3..798dcc2 100644
+--- a/app/component/MapLayersDialogContent.js
++++ b/app/component/MapLayersDialogContent.js
+@@ -235,6 +235,19 @@ class MapLayersDialogContent extends React.Component {
+               }}
+             />
+           )}
++          {isTransportModeEnabled(transportModes.cable_car) && (
++            <Checkbox
++              large
++              checked={stop.cable_car}
++              disabled={!!this.props.mapLayerOptions?.stop?.cable_car?.isLocked}
++              defaultMessage="Cable car stops"
++              labelId="map-layer-stop-cable_car"
++              onChange={e => {
++                this.updateStopSetting({ cable_car: e.target.checked });
++                this.sendLayerChangeAnalytic('CableCarStop', e.target.checked);
++              }}
++            />
++          )}
+           {this.context.config.parkAndRide &&
+             this.context.config.parkAndRide.showParkAndRide && (
+               <Checkbox
+diff --git a/app/component/SummaryPage.js b/app/component/SummaryPage.js
+index 7084333..0c87293 100644
+--- a/app/component/SummaryPage.js
++++ b/app/component/SummaryPage.js
+@@ -275,7 +275,12 @@ const compareItineraries = (itineraries, defaultItineraries) => {
+ };
+ 
+ const relevantRoutingSettingsChanged = config => {
+-  const settingsToCompare = ['walkBoardCost', 'ticketTypes', 'walkReluctance'];
++  const settingsToCompare = [
++    'walkBoardCost',
++    'ticketTypes',
++    'walkReluctance',
++    'bannedAgencies',
++  ];
+ 
+   const defaultSettings = getDefaultSettings(config);
+   const currentSettings = getCurrentSettings(config);
+@@ -407,7 +412,7 @@ class SummaryPage extends React.Component {
+     } else {
+       this.selectedPlan = this.props.viewer && this.props.viewer.plan;
+     }
+-    /* A query with all modes is made on page load if relevant settings ('modes', 'walkBoardCost', 'ticketTypes', 'walkReluctance') differ from defaults. The all modes query uses default settings. */
++    /* A query with all modes is made on page load if relevant settings ('modes', 'walkBoardCost', 'ticketTypes', 'walkReluctance', 'bannedAgencies') differ from defaults. The all modes query uses default settings. */
+     if (
+       relevantRoutingSettingsChanged(context.config) &&
+       hasStartAndDestination(context.match.params)
+@@ -625,6 +630,7 @@ class SummaryPage extends React.Component {
+         $bikeSpeed: Float
+         $optimize: OptimizeType
+         $unpreferred: InputUnpreferred
++        $banned: InputBanned
+         $shouldMakeWalkQuery: Boolean!
+         $shouldMakeBikeQuery: Boolean!
+         $shouldMakeCarQuery: Boolean!
+@@ -711,6 +717,7 @@ class SummaryPage extends React.Component {
+           bikeSpeed: $bikeSpeed
+           optimize: $optimize
+           unpreferred: $unpreferred
++          banned: $banned
+         ) @include(if: $showBikeAndPublicItineraries) {
+           ...SummaryPlanContainer_plan
+           ...ItineraryTab_plan
+@@ -764,6 +771,7 @@ class SummaryPage extends React.Component {
+           bikeSpeed: $bikeSpeed
+           optimize: $optimize
+           unpreferred: $unpreferred
++          banned: $banned
+         ) @include(if: $showBikeAndParkItineraries) {
+           ...SummaryPlanContainer_plan
+           ...ItineraryTab_plan
+@@ -823,6 +831,7 @@ class SummaryPage extends React.Component {
+           bikeSpeed: $bikeSpeed
+           optimize: $optimize
+           unpreferred: $unpreferred
++          banned: $banned
+         ) @include(if: $shouldMakeCarQuery) {
+           ...SummaryPlanContainer_plan
+           ...ItineraryTab_plan
+@@ -882,6 +891,7 @@ class SummaryPage extends React.Component {
+           bikeSpeed: $bikeSpeed
+           optimize: $optimize
+           unpreferred: $unpreferred
++          banned: $banned
+         ) @include(if: $shouldMakeParkRideQuery) {
+           ...SummaryPlanContainer_plan
+           ...ItineraryTab_plan
+@@ -979,6 +989,7 @@ class SummaryPage extends React.Component {
+         $bikeSpeed: Float
+         $optimize: OptimizeType
+         $unpreferred: InputUnpreferred
++        $banned: InputBanned
+         $allowedBikeRentalNetworks: [String]
+       ) {
+         plan: plan(
+@@ -999,6 +1010,7 @@ class SummaryPage extends React.Component {
+           bikeSpeed: $bikeSpeed
+           optimize: $optimize
+           unpreferred: $unpreferred
++          banned: $banned
+           allowedVehicleRentalNetworks: $allowedBikeRentalNetworks
+         ) {
+           routingErrors {
+@@ -2857,6 +2869,7 @@ const containerComponent = createRefetchContainer(
+         bikeSpeed: { type: "Float" }
+         optimize: { type: "OptimizeType" }
+         unpreferred: { type: "InputUnpreferred" }
++        banned: { type: "InputBanned" }
+         allowedBikeRentalNetworks: { type: "[String]" }
+         modeWeight: { type: "InputModeWeight" }
+       ) {
+@@ -2878,6 +2891,7 @@ const containerComponent = createRefetchContainer(
+           bikeSpeed: $bikeSpeed
+           optimize: $optimize
+           unpreferred: $unpreferred
++          banned: $banned
+           allowedVehicleRentalNetworks: $allowedBikeRentalNetworks
+           modeWeight: $modeWeight
+         ) {
 diff --git a/app/component/customizesearch/BikingOptionsSection.js b/app/component/customizesearch/BikingOptionsSection.js
 index bc0e162..3e0d866 100644
 --- a/app/component/customizesearch/BikingOptionsSection.js
@@ -30,6 +279,78 @@ index bc0e162..3e0d866 100644
    match: matchShape.isRequired,
    intl: intlShape.isRequired,
    executeAction: PropTypes.func.isRequired,
+diff --git a/app/component/customizesearch/OperatorFilterSection.js b/app/component/customizesearch/OperatorFilterSection.js
+new file mode 100644
+index 0000000..12ded7a
+--- /dev/null
++++ b/app/component/customizesearch/OperatorFilterSection.js
+@@ -0,0 +1,66 @@
++import PropTypes from 'prop-types';
++import React from 'react';
++import { FormattedMessage } from 'react-intl';
++import xor from 'lodash/xor';
++import Toggle from './Toggle';
++import { saveRoutingSettings } from '../../action/SearchSettingsActions';
++import {
++  getBannedAgencies,
++  getOperatorFilterOperators,
++} from '../../util/planParamUtil';
++
++/**
++ * Toggles for switching individual transit operators (agencies) off.
++ * A toggled operator is allowed, an untoggled one is excluded from routing.
++ */
++const OperatorFilterSection = (
++  { config },
++  { executeAction },
++  operators = getOperatorFilterOperators(config),
++  bannedAgencies = getBannedAgencies(config),
++) => (
++  <fieldset>
++    <legend className="transport-mode-subheader settings-header">
++      <FormattedMessage
++        id="operator-filter-header"
++        defaultMessage="Operators"
++      />
++    </legend>
++    <div className="transport-modes-container">
++      {operators.map((operator, index) => (
++        <div
++          className="mode-option-container"
++          key={`operator-option-${operator.id}`}
++        >
++          <label
++            htmlFor={`settings-toggle-operator-${index}`}
++            className="mode-option-block toggle-label"
++          >
++            <span className="mode-name" style={{ paddingLeft: '1.5em' }}>
++              {operator.name || operator.id}
++            </span>
++            <Toggle
++              id={`settings-toggle-operator-${index}`}
++              toggled={!bannedAgencies.includes(operator.id)}
++              onToggle={() =>
++                executeAction(saveRoutingSettings, {
++                  bannedAgencies: xor(bannedAgencies, [operator.id]).sort(),
++                })
++              }
++            />
++          </label>
++        </div>
++      ))}
++    </div>
++  </fieldset>
++);
++
++OperatorFilterSection.propTypes = {
++  config: PropTypes.object.isRequired,
++};
++
++OperatorFilterSection.contextTypes = {
++  executeAction: PropTypes.func.isRequired,
++};
++
++export default OperatorFilterSection;
 diff --git a/app/component/customizesearch/SearchSettingsDropdown.js b/app/component/customizesearch/SearchSettingsDropdown.js
 index fed6bf2..fe49cfb 100644
 --- a/app/component/customizesearch/SearchSettingsDropdown.js
@@ -124,6 +445,44 @@ index a6af604..81244d0 100644
    intl: intlShape.isRequired,
    executeAction: PropTypes.func.isRequired,
  };
+diff --git a/app/component/departure.scss b/app/component/departure.scss
+index 94f4add..61e6c70 100644
+--- a/app/component/departure.scss
++++ b/app/component/departure.scss
+@@ -122,6 +122,9 @@
+     &.ferry {
+       background: url(last_stop_svg($ferry-color));
+     }
++    &.cable_car {
++      background: url(last_stop_svg($cable-car-color));
++    }
+     &.citybike {
+       background: url(last_stop_svg($citybike-color));
+     }
+diff --git a/app/component/itinerary.scss b/app/component/itinerary.scss
+index 3619262..d8f469d 100644
+--- a/app/component/itinerary.scss
++++ b/app/component/itinerary.scss
+@@ -33,6 +33,9 @@ $itinerary-tab-switch-height: 48px;
+   &.ferry {
+     @include getCircleSvg($ferry-color, $fill);
+   }
++  &.cable_car {
++    @include getCircleSvg($cable-car-color, $fill);
++  }
+   &.citybike {
+     @include getCircleSvg($citybike-color, $fill);
+   }
+@@ -598,6 +601,9 @@ $itinerary-tab-switch-height: 48px;
+     &.funicular {
+       @include setModeCircles($funicular-color);
+     }
++    &.cable_car {
++      @include setModeCircles($cable-car-color);
++    }
+     &.citybike {
+       @include setModeCircles($citybike-color);
+     }
 diff --git a/app/component/map/Map.js b/app/component/map/Map.js
 index c22f38b..6075e33 100644
 --- a/app/component/map/Map.js
@@ -147,11 +506,50 @@ index c22f38b..6075e33 100644
                position={config.map.controls.scale.position}
              />
            )}
+diff --git a/app/component/map/popups/marker-popup.scss b/app/component/map/popups/marker-popup.scss
+index b90fd9d..3f1e2df 100644
+--- a/app/component/map/popups/marker-popup.scss
++++ b/app/component/map/popups/marker-popup.scss
+@@ -74,6 +74,9 @@
+     .funicular-stop {
+       color: $funicular-color;
+     }
++    .cable-car-stop {
++      color: $cable-car-color;
++    }
+   }
+ 
+   .choose-row-center-column {
+diff --git a/app/component/map/tile-layer/SelectStopRow.js b/app/component/map/tile-layer/SelectStopRow.js
+index 18cff16..f942f28 100644
+--- a/app/component/map/tile-layer/SelectStopRow.js
++++ b/app/component/map/tile-layer/SelectStopRow.js
+@@ -58,6 +58,10 @@ function SelectStopRow(
+       iconOptions.iconId = 'icon-icon_funicular-stop-lollipop';
+       iconOptions.className = 'funicular-stop';
+       break;
++    case 'CABLE_CAR':
++      iconOptions.iconId = 'icon-icon_cable_car-stop-lollipop';
++      iconOptions.className = 'cable-car-stop';
++      break;
+     case 'FERRY':
+       iconOptions.iconId = !isNull(code)
+         ? 'icon-icon_ferry'
 diff --git a/app/configurations/config.btp.js b/app/configurations/config.btp.js
-index 1c65500..c66934b 100644
+index 1c65500..590fecd 100644
 --- a/app/configurations/config.btp.js
 +++ b/app/configurations/config.btp.js
-@@ -16,6 +16,19 @@ const DEFAULT_MAP_URL =
+@@ -1,6 +1,7 @@
+ const CONFIG = 'btp';
+-const APP_TITLE = 'BikeTripPlanner';
+-const APP_DESCRIPTION = 'Plan trips with bike & transit';
++const APP_TITLE = process.env.APP_TITLE || 'BikeTripPlanner';
++const APP_DESCRIPTION =
++  process.env.APP_DESCRIPTION || 'Plan trips with bike & transit';
+ const YEAR = 1900 + new Date().getYear();
+ // String array containing HTML code.
+ // Can be passed through environment variable in the form of a JSON array.
+@@ -16,6 +17,25 @@ const DEFAULT_MAP_URL =
  const STOP_MAP_URL =
    process.env.STOP_MAP_URL ||
    'http://localhost:8080/otp/routers/default/vectorTiles/stops,stations/';
@@ -167,11 +565,41 @@ index 1c65500..c66934b 100644
 +  (process.env.BIKESHARE_NETWORKS &&
 +    JSON.parse(process.env.BIKESHARE_NETWORKS)) ||
 +  {};
++// Transit operators that the user can switch off in the settings.
++// JSON array of feed scoped agency ids and display names, e.g.
++// [{"id":"1:BA","name":"BART"},{"id":"1:CT","name":"Caltrain"}]
++const OPERATOR_FILTERS =
++  (process.env.OPERATOR_FILTERS && JSON.parse(process.env.OPERATOR_FILTERS)) ||
++  [];
 +const HAS_BIKESHARE = Object.keys(BIKESHARE_NETWORKS).length > 0;
  const OTP_TIMEOUT = parseInt(process.env.OTP_TIMEOUT, 10) || 20000;
  
  const MIN_LAT = parseFloat(process.env.MIN_LAT) || 48.70792025947608;
-@@ -60,6 +73,12 @@ export default {
+@@ -29,7 +49,22 @@ const MIN_ZOOM = process.env.MIN_ZOOM || 9;
+ const lat = 0.5 * (MIN_LAT + MAX_LAT);
+ const lon = 0.5 * (MIN_LON + MAX_LON);
+ 
+-const copyrightText = `© Daniel Langbein ${YEAR}`;
++// Where the menu's feedback link points to.
++const FEEDBACK_URL =
++  process.env.FEEDBACK_URL ||
++  'https://github.com/langbein-daniel/BikeTripPlanner/issues';
++const copyrightText = process.env.APP_TITLE
++  ? `${APP_TITLE} ${YEAR}, based on BikeTripPlanner © Daniel Langbein`
++  : `© Daniel Langbein ${YEAR}`;
++
++// Analytics (Google Tag Manager) and error reporting (Sentry) are only active
++// if these environment variables are set. See GTMid and SENTRY_DSN in
++// config.default.js and SENTRY_SECRET_DSN in server/server.js
++const HAS_ANALYTICS = !!(
++  process.env.GTM_ID ||
++  process.env.SENTRY_DSN ||
++  process.env.SENTRY_SECRET_DSN
++);
+ 
+ export default {
+   // This is required e.g. for favicon generation during `yarn build`.
+@@ -60,6 +95,12 @@ export default {
        // http://localhost:8080/otp/routers/default/vectorTiles/stops,stations/{z}/{x}/{y}.pbf
        default: STOP_MAP_URL,
      },
@@ -184,7 +612,27 @@ index 1c65500..c66934b 100644
    },
  
    // TODO: The "Cookie settings" button does not work as `renew` is undefined. See `window.CookieConsent.renew`.
-@@ -115,11 +134,19 @@ export default {
+@@ -108,18 +149,43 @@ export default {
+   //
+   // If availableForSelection or defaultValue is false, then the transportMode is not used for trip planning.
+   transportModes: {
++    // There are no flights and funiculars in the transit data.
++    airplane: {
++      availableForSelection: false,
++      defaultValue: false,
++    },
++
+     funicular: {
++      availableForSelection: false,
++      defaultValue: false,
++    },
++
++    // GTFS route_type 5, e.g. the San Francisco cable cars.
++    // Sent to OpenTripPlanner as CABLE_CAR. See "modeToOTP" in config.default.js
++    cable_car: {
+       availableForSelection: true,
+       defaultValue: true,
+     },
  
      // Controls the BICYCLE_RENT OTP mode. See "modeToOTP" in config.default.js
      citybike: {
@@ -200,12 +648,435 @@ index 1c65500..c66934b 100644
 +    networks: BIKESHARE_NETWORKS,
 +  },
 +
++  operatorFilter: {
++    operators: OPERATOR_FILTERS,
++  },
++
 +  // Show distances in miles/feet and speeds in mph.
 +  imperialEnabled: DISTANCE_UNITS === 'imperial' ? 'always' : false,
 +
    // TODO: GTFS-RT required?
    vehicles: false,
    showVehiclesOnStopPage: true,
+@@ -162,6 +228,8 @@ export default {
+       'mode-ferry': '#ee992c',
+       'mode-ferry-pier': '#ee992c', // ferry
+       'mode-funicular': '#e91dbe',
++      // See also: sass/themes/btp/_theme.scss -> $btp-cable-car
++      'mode-cable_car': '#8c4a1e',
+       'mode-citybike': '#24a727', // primary
+       'mode-citybike-secondary': '#24a727', // primary
+     },
+@@ -176,7 +244,8 @@ export default {
+   },
+   title: APP_TITLE,
+ 
+-  textLogo: false,
++  // Show the title as text instead of the BikeTripPlanner logo image if a custom title is set.
++  textLogo: !!process.env.APP_TITLE,
+   // .svg or .png navbar logo
+   logo: `${CONFIG}/${CONFIG}-logo.png`,
+ 
+@@ -259,8 +328,8 @@ export default {
+       {
+         name: 'menu-feedback',
+         href: {
+-          en: 'https://github.com/langbein-daniel/BikeTripPlanner/issues',
+-          de: 'https://github.com/langbein-daniel/BikeTripPlanner/issues',
++          en: FEEDBACK_URL,
++          de: FEEDBACK_URL,
+         },
+       },
+       {
+@@ -324,8 +393,9 @@ export default {
+       {
+         header: 'Privacy Policy',
+         paragraphs: [
+-          // TODO
+-          'This website is located in Germany. The privacy policy is at the moment only available in German and can be read <a href="https://cloud.privacy1st.de/s/6yyiD4CRHMno2Sd">here</a>.',
++          HAS_ANALYTICS
++            ? 'No privacy policy has been published for this instance yet.'
++            : 'This is a self-hosted instance. The trip planner sends your searches only to the services of this instance and does not use third-party trackers. Fonts are loaded from Google Fonts.',
+         ],
+       },
+     ],
+diff --git a/app/configurations/config.default.js b/app/configurations/config.default.js
+index c5331eb..a035d04 100644
+--- a/app/configurations/config.default.js
++++ b/app/configurations/config.default.js
+@@ -199,6 +199,14 @@ export default {
+     showBikeAndParkItineraries: false,
+   },
+ 
++  // Transit operators (agencies) that the user can switch off in the settings.
++  // Each operator is { id: feed scoped agency id, name }, e.g.
++  // { id: '1:BA', name: 'BART' }. Switched off operators are passed to
++  // OpenTripPlanner as banned agencies. The section is hidden if this is empty.
++  operatorFilter: {
++    operators: [],
++  },
++
+   /**
+    * These are used for dropdown selection of values to override the default
+    * settings. This means that values ought to be relative to the current default.
+@@ -442,6 +450,7 @@ export default {
+     airplane: 'AIRPLANE',
+     ferry: 'FERRY',
+     funicular: 'FUNICULAR',
++    cable_car: 'CABLE_CAR',
+     walk: 'WALK',
+   },
+ 
+@@ -483,6 +492,11 @@ export default {
+       defaultValue: false,
+     },
+ 
++    cable_car: {
++      availableForSelection: false,
++      defaultValue: false,
++    },
++
+     citybike: {
+       availableForSelection: false,
+       defaultValue: false, // always false
+diff --git a/app/constants.js b/app/constants.js
+index e422924..a52f06e 100644
+--- a/app/constants.js
++++ b/app/constants.js
+@@ -32,6 +32,18 @@ export const TransportMode = Object.freeze({
+   Tram: 'TRAM',
+   /** Taking the funicular */
+   Funicular: 'FUNICULAR',
++  /** Taking the cable car (GTFS route_type 5) */
++  CableCar: 'CABLE_CAR',
++});
++
++/**
++ * Icons that do not exist in the SVG sprite are mapped to an existing icon.
++ * There is no cable car icon, so the tram icons are reused.
++ */
++export const IconAliases = Object.freeze({
++  'icon-icon_cable_car': 'icon-icon_tram',
++  'icon-icon_stop_cable_car': 'icon-icon_stop_tram',
++  'icon-icon_cable_car-stop-lollipop': 'icon-icon_tram-stop-lollipop',
+ });
+ 
+ /**
+diff --git a/app/store/MapLayerStore.js b/app/store/MapLayerStore.js
+index 250c19c..4bf94bb 100644
+--- a/app/store/MapLayerStore.js
++++ b/app/store/MapLayerStore.js
+@@ -14,6 +14,7 @@ class MapLayerStore extends Store {
+       subway: true,
+       tram: true,
+       funicular: true,
++      cable_car: true,
+     },
+     terminal: {
+       bus: true,
+@@ -45,6 +46,8 @@ class MapLayerStore extends Store {
+       this.mapLayers = {
+         ...this.mapLayers,
+         ...storedMapLayers,
++        // keep stop modes added after the settings were stored
++        stop: { ...this.mapLayers.stop, ...storedMapLayers.stop },
+         terminal: { ...this.mapLayers.terminal, ...storedMapLayers.terminal },
+       };
+     }
+@@ -107,6 +110,7 @@ export const mapLayerShape = PropTypes.shape({
+     subway: PropTypes.bool,
+     tram: PropTypes.bool,
+     funicular: PropTypes.bool,
++    cable_car: PropTypes.bool,
+   }).isRequired,
+   terminal: PropTypes.shape({
+     bus: PropTypes.bool,
+diff --git a/app/store/localStorage.js b/app/store/localStorage.js
+index 345d617..c8ad223 100644
+--- a/app/store/localStorage.js
++++ b/app/store/localStorage.js
+@@ -116,6 +116,10 @@ export function setCustomizedSettings(data) {
+       data.allowedBikeRentalNetworks,
+       oldSettings.allowedBikeRentalNetworks,
+     ),
++    bannedAgencies: getValueOrDefault(
++      data.bannedAgencies,
++      oldSettings.bannedAgencies,
++    ),
+     includeBikeSuggestions: getValueOrDefault(
+       data.includeBikeSuggestions,
+       oldSettings.includeBikeSuggestions,
+diff --git a/app/translations.js b/app/translations.js
+index f3d2c3f..c24a2e5 100644
+--- a/app/translations.js
++++ b/app/translations.js
+@@ -314,6 +314,8 @@ const translations = {
+     'biking-speed': 'Geschwindigkeit mit dem Fahrrad',
+     bus: 'Bus',
+     'bus-with-route-number': 'Bus {routeNumber} {headSign}',
++    cable_car: 'Cable Car',
++    'cable_car-with-route-number': 'Cable Car {routeNumber} {headSign}',
+     buy: 'Buy',
+     'buy-ticket': 'Ticket kaufen',
+     call: 'Anrufen',
+@@ -357,6 +359,7 @@ const translations = {
+     'departure-is-canceled': '{modeInfo} {from}–{to} at {time} fällt aus',
+     'departure-is-canceled-airplane': 'Flug {shortName}',
+     'departure-is-canceled-bus': 'Bus {shortName}',
++    'departure-is-canceled-cable_car': 'Cable Car {shortName}',
+     'departure-is-canceled-ferry': 'Fähre {shortName}',
+     'departure-is-canceled-rail': 'Zug {shortName}',
+     'departure-is-canceled-subway': 'U-Bahn {shortName}',
+@@ -518,6 +521,7 @@ const translations = {
+     'map-layer-citybike': 'Leihrad-Stationen',
+     'map-layer-park-and-ride': 'Park & Ride-Plätze',
+     'map-layer-stop-bus': 'Bushaltestellen',
++    'map-layer-stop-cable_car': 'Cable-Car-Haltestellen',
+     'map-layer-stop-ferry': 'Fähren',
+     'map-layer-stop-tram': 'Tramhaltestellen',
+     'map-layer-terminal-bus': 'Busbahnhöfe',
+@@ -587,6 +591,7 @@ const translations = {
+     'option-less': 'Weniger',
+     'option-more': 'Mehr',
+     'option-most': 'Am meisten',
++    'operator-filter-header': 'Verkehrsunternehmen',
+     or: 'oder',
+     origin: 'Start',
+     'origin-label-change': 'Abfahrt ändern',
+@@ -843,7 +848,7 @@ const translations = {
+     'accessibility-nolimit': 'No limits',
+     'accessibility-statement': 'Accessibility statement',
+     'add-favourite-bikeStation-failed-heading':
+-      'Saving the citybike station failed',
++      'Saving the bikeshare station failed',
+     'add-favourite-place-failed-heading': 'Unable to save location',
+     'add-favourite-route-failed-heading': 'Saving the route failed',
+     'add-favourite-station-failed-heading': 'Saving the station failed.',
+@@ -935,7 +940,7 @@ const translations = {
+     'bike-park-disclaimer-link': 'Read more about Park & Ride for bikes',
+     'bike-station-disabled': 'The bike station is out of service.',
+     'bikes-available': '{amount} bikes at the station ',
+-    'biketransport-citybike': "I'm using a citybike",
++    'biketransport-citybike': "I'm using a bikeshare bike",
+     'biketransport-only-bike': "I'm travelling only by bike",
+     'biking-amount': 'Amount of biking',
+     'biking-speed': 'Biking speed',
+@@ -943,6 +948,8 @@ const translations = {
+     'bus-express': 'Trunk bus',
+     'bus-local': 'Neighbourhood bus',
+     'bus-with-route-number': 'Bus {routeNumber} {headSign}',
++    cable_car: 'Cable car',
++    'cable_car-with-route-number': 'Cable car {routeNumber} {headSign}',
+     buy: 'Buy',
+     'buy-ticket': 'How to buy a ticket',
+     call: 'Call',
+@@ -966,23 +973,24 @@ const translations = {
+     'choose-stop': 'Select stop',
+     'choose-stop-or-vehicle': 'Select vehicle or stop',
+     'choose-vehicle': 'Select vehicle',
+-    citybike: 'City bike',
++    citybike: 'Bikeshare',
+     'citybike-distance-duration': 'Bike {duration} ({distance})',
+     'citybike-duration-general-header':
+-      'Extra charge applies to several sections of route to be completed by a city bike.',
++      'Extra charge applies to several sections of route to be completed by a bikeshare bike.',
+     'citybike-duration-info':
+-      'You can ride a city bike for up to {duration} minutes at a time, after which you will be charged extra.',
++      'You can ride a bikeshare bike for up to {duration} minutes at a time, after which you will be charged extra.',
+     'citybike-duration-info-header':
+-      'The section of route to be completed by a city bike takes more than {duration} minutes.',
++      'The section of route to be completed by a bikeshare bike takes more than {duration} minutes.',
+     'citybike-duration-info-short':
+       'Section of route takes more than {duration} min. Extra charge applies.',
+-    'citybike-network-headers': 'Citybikes',
++    'citybike-network-headers': 'Bikeshare',
+     'citybike-purchase-link': 'Buy',
+-    'citybike-register-required': 'To use city bikes, you need to register',
+-    'citybike-return-full': 'Returning a city bike?',
++    'citybike-register-required':
++      'To use bikeshare bikes, you need to register',
++    'citybike-return-full': 'Returning a bikeshare bike?',
+     'citybike-return-full-link':
+       'How to return a bike when a bike station is full ›',
+-    'citybike-start-using': 'Start using city bikes',
++    'citybike-start-using': 'Start using bikeshare',
+     'citybike-start-using-info': 'More information',
+     'citybike-station': 'Bike station {stationId}',
+     'citybike-station-no-id': 'Bike station',
+@@ -1010,10 +1018,11 @@ const translations = {
+     'departure-is-canceled': '{modeInfo} {from}–{to} at {time} is cancelled',
+     'departure-is-canceled-airplane': 'Flight {shortName}',
+     'departure-is-canceled-bus': 'Bus {shortName}',
++    'departure-is-canceled-cable_car': 'Cable car {shortName}',
+     'departure-is-canceled-ferry': 'Ferry {shortName}',
+     'departure-is-canceled-rail': '{shortName} train',
+-    'departure-is-canceled-subway': 'Metro service {shortName}',
+-    'departure-is-canceled-tram': 'Tram {shortName}',
++    'departure-is-canceled-subway': 'BART {shortName}',
++    'departure-is-canceled-tram': 'Light rail/streetcar {shortName}',
+     'departure-list-update.sr-instructions':
+       'The list of upcoming departures and departure times will update in real time.',
+     'departure-page-sr': 'Trip {shortName} {destination} {time} information',
+@@ -1071,7 +1080,7 @@ const translations = {
+     'from-rail': 'train',
+     'from-station': 'from station',
+     'from-stop': 'from stop',
+-    'from-subway': 'subway',
++    'from-subway': 'BART',
+     frontpage: 'Frontpage',
+     funicular: 'Funicular',
+     'generic-cancelation': '{mode} {route} {headsign} at {time} is cancelled.',
+@@ -1165,10 +1174,10 @@ const translations = {
+     'itinerary-summary.bikeAndPublic-fallback-title':
+       'Take your bike with you onboard',
+     'itinerary-summary.bikeAndPublic-rail-subway-title':
+-      'Take your bike with you on the train or to metro',
++      'Take your bike with you on the train or BART',
+     'itinerary-summary.bikeAndPublic-rail-title':
+       'Take your bike with you on the train',
+-    'itinerary-summary.bikeAndPublic-subway-title': 'Take your bike to metro',
++    'itinerary-summary.bikeAndPublic-subway-title': 'Take your bike on BART',
+     'itinerary-summary.bikePark-title': 'Leave your bike at a Park & Ride',
+     'itinerary-summary.interline-wait':
+       'The route number ({shortName}) and destination ({destination}) will change at the {stop} stop. Waiting time at the stop is {time}. Please wait onboard.',
+@@ -1211,15 +1220,16 @@ const translations = {
+     'main-menu-label-open': 'Open the main menu',
+     'main-mode': "I'm traveling by",
+     map: 'Map',
+-    'map-layer-citybike': 'Citybike stations',
++    'map-layer-citybike': 'Bikeshare stations',
+     'map-layer-park-and-ride': 'Park & ride sites',
+     'map-layer-stop-bus': 'Bus stops',
++    'map-layer-stop-cable_car': 'Cable car stops',
+     'map-layer-stop-ferry': 'Ferries',
+     'map-layer-stop-funicular': 'Funiculars',
+-    'map-layer-stop-tram': 'Tram stops',
++    'map-layer-stop-tram': 'Light rail & streetcar stops',
+     'map-layer-terminal-bus': 'Bus terminals',
+     'map-layer-terminal-rail': 'Train stations',
+-    'map-layer-terminal-subway': 'Metro stations',
++    'map-layer-terminal-subway': 'BART stations',
+     'map-layer-vehicles': 'Vehicles',
+     'menu-faq': 'FAQ',
+     'menu-feedback': 'Submit feedback',
+@@ -1229,15 +1239,16 @@ const translations = {
+     'minute-short': 'min',
+     minutes: 'min',
+     'minutes-or-route': 'Min / Route',
+-    'modes.to-bike': 'city bike station',
++    'modes.to-bike': 'bikeshare station',
+     'modes.to-bike-park': 'bike park',
+     'modes.to-bus': 'bus stop',
++    'modes.to-cable_car': 'cable car stop',
+     'modes.to-car-park': 'car park',
+     'modes.to-place': 'destination',
+     'modes.to-rail': 'train station',
+     'modes.to-stop': 'stop',
+-    'modes.to-subway': 'subway station',
+-    'modes.to-tram': 'tram stop',
++    'modes.to-subway': 'BART station',
++    'modes.to-tram': 'light rail or streetcar stop',
+     'more-departures': 'More departures',
+     'more-settings': 'More settings',
+     'move-on-map': 'Move on the map',
+@@ -1253,12 +1264,13 @@ const translations = {
+     'nearest-stops': 'The closest stops',
+     'nearest-stops-airplane': 'airports',
+     'nearest-stops-bus': 'bus stops',
++    'nearest-stops-cable_car': 'cable car stops',
+     'nearest-stops-citybike': 'bike stations',
+     'nearest-stops-favorite': 'stops nearby me',
+     'nearest-stops-ferry': 'ferry piers',
+     'nearest-stops-rail': 'train stations',
+-    'nearest-stops-subway': 'metro stations',
+-    'nearest-stops-tram': 'tram stops',
++    'nearest-stops-subway': 'BART stations',
++    'nearest-stops-tram': 'light rail & streetcar stops',
+     'nearest-stops-update-location': 'Update {mode}',
+     'nearest-stops-updated-location': 'Location on the map has changed',
+     'network-error': 'Network error',
+@@ -1311,6 +1323,7 @@ const translations = {
+     'option-less': 'Calm',
+     'option-more': 'Prompt',
+     'option-most': 'Fast',
++    'operator-filter-header': 'Operators',
+     or: 'or',
+     origin: 'Origin',
+     'origin-and-destination': 'Origin and destination',
+@@ -1332,17 +1345,17 @@ const translations = {
+     'pick-mode-airplane-enabled': 'Flight selected',
+     'pick-mode-bus-disabled': 'Bus not selected',
+     'pick-mode-bus-enabled': 'Bus selected',
+-    'pick-mode-citybike-disabled': 'Citybike not selected',
+-    'pick-mode-citybike-enabled': 'Citybike selected',
++    'pick-mode-citybike-disabled': 'Bikeshare not selected',
++    'pick-mode-citybike-enabled': 'Bikeshare selected',
+     'pick-mode-ferry-disabled': 'Ferry not selected',
+     'pick-mode-ferry-enabled': 'Ferry selected',
+-    'pick-mode-rail-disabled': 'Rail not selected',
+-    'pick-mode-rail-enabled': 'Rail selected',
++    'pick-mode-rail-disabled': 'Train not selected',
++    'pick-mode-rail-enabled': 'Train selected',
+     'pick-mode-selected': 'Selected transport modes',
+-    'pick-mode-subway-disabled': 'Metro not selected',
+-    'pick-mode-subway-enabled': 'Metro selected',
+-    'pick-mode-tram-disabled': 'Tram not selected',
+-    'pick-mode-tram-enabled': 'Tram selected',
++    'pick-mode-subway-disabled': 'BART not selected',
++    'pick-mode-subway-enabled': 'BART selected',
++    'pick-mode-tram-disabled': 'Light rail & streetcar not selected',
++    'pick-mode-tram-enabled': 'Light rail & streetcar selected',
+     'pick-street-mode': 'My modes of transport',
+     'place-route-or-keyword': 'Destination, route or stop',
+     platform: 'Platform',
+@@ -1357,7 +1370,7 @@ const translations = {
+     'print-timetable': 'Weekly timetable',
+     'privacy-statement': 'Privacy statement',
+     'public-transport': 'Public transport',
+-    rail: 'Commuter train',
++    rail: 'Train',
+     'rail-with-route-number': 'Train {routeNumber} {headSign}',
+     'read-more': 'Read more',
+     realtime: 'Real-time',
+@@ -1365,7 +1378,7 @@ const translations = {
+     releases: 'Releases',
+     'remove-favourite': 'Remove from favorites',
+     'remove-via-button-label': 'Remove via point {index}',
+-    'rent-cycle-at': 'Fetch a city bike:',
++    'rent-cycle-at': 'Pick up a bike:',
+     'rent-scooter-at': 'Rent a kick scooter at {station} station',
+     'required-ticket': 'Ticket required for the journey',
+     'return-cycle-to': 'Return the bike:',
+@@ -1539,8 +1552,8 @@ const translations = {
+       'Show walking route. Duration {duration}, distance {length}',
+     // eslint-disable-next-line sort-keys
+     street: 'Street',
+-    subway: 'Metro',
+-    'subway-with-route-number': 'Metro {routeNumber} {headSign}',
++    subway: 'BART',
++    'subway-with-route-number': 'BART {routeNumber} {headSign}',
+     'summary-page.description': '{from} - {to}',
+     'summary-page.row-label': 'Itinerary suggestion {number}',
+     'summary-page.title': 'Itinerary suggestions',
+@@ -1573,15 +1586,15 @@ const translations = {
+     timetable: 'Timetable',
+     'to-frontpage': 'To the front page',
+     'to-rail': 'train',
+-    'to-subway': 'subway',
++    'to-subway': 'BART',
+     today: 'Today',
+     tomorrow: 'Tomorrow',
+     track: 'Track',
+     'track-num': 'Track {platformCode}',
+     'track-short': 'Track {platformCode}',
+     'track-short-no-num': 'Track',
+-    tram: 'Tram',
+-    'tram-with-route-number': 'Tram {routeNumber} {headSign}',
++    tram: 'Light rail & streetcar',
++    'tram-with-route-number': 'Light rail/streetcar {routeNumber} {headSign}',
+     transfer: 'Transfer',
+     transfers: 'Number of transfers',
+     'transfers-allowed': 'Transfers allowed',
 diff --git a/app/util/browser.js b/app/util/browser.js
 index 32991a2..7c0beef 100644
 --- a/app/util/browser.js
@@ -255,3 +1126,418 @@ index f152e59..5bc771d 100644
  }
  
  /**
+diff --git a/app/util/gtfs.js b/app/util/gtfs.js
+index 539ed4c..813ea30 100644
+--- a/app/util/gtfs.js
++++ b/app/util/gtfs.js
+@@ -5,6 +5,7 @@ export const typeToName = {
+   2: 'rail',
+   3: 'bus',
+   4: 'ferry',
++  5: 'cable_car',
+   7: 'funicular',
+   109: 'rail',
+ };
+diff --git a/app/util/mapIconUtils.js b/app/util/mapIconUtils.js
+index 0befd15..055b814 100644
+--- a/app/util/mapIconUtils.js
++++ b/app/util/mapIconUtils.js
+@@ -1,7 +1,7 @@
+ import memoize from 'lodash/memoize';
+ import getSelector from './get-selector';
+ import glfun from './glfun';
+-import { ParkTypes } from '../constants';
++import { IconAliases, ParkTypes } from '../constants';
+ 
+ /**
+  * Corresponds to an arc forming a full circle (Math.PI * 2).
+@@ -200,7 +200,7 @@ function getImageFromSpriteSync(icon, width, height, fill) {
+   if (!document) {
+     return null;
+   }
+-  const symbol = document.getElementById(icon);
++  const symbol = document.getElementById(IconAliases[icon] || icon);
+   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+   svg.setAttribute('width', width);
+   svg.setAttribute('height', height);
+diff --git a/app/util/mapLayerUtils.js b/app/util/mapLayerUtils.js
+index f541c86..1fc7862 100644
+--- a/app/util/mapLayerUtils.js
++++ b/app/util/mapLayerUtils.js
+@@ -92,6 +92,10 @@ export const getMapLayerOptions = (options = {}) => {
+         isLocked: false,
+         isSelected: false,
+       },
++      cable_car: {
++        isLocked: false,
++        isSelected: false,
++      },
+     },
+     vehicles: {
+       isLocked: false,
+@@ -102,7 +106,15 @@ export const getMapLayerOptions = (options = {}) => {
+       isSelected: false,
+     },
+   };
+-  const allModes = ['bus', 'tram', 'rail', 'subway', 'ferry', 'funicular'];
++  const allModes = [
++    'bus',
++    'tram',
++    'rail',
++    'subway',
++    'ferry',
++    'funicular',
++    'cable_car',
++  ];
+   const { lockedMapLayers, selectedMapLayers } = {
+     lockedMapLayers: [],
+     selectedMapLayers: [],
+diff --git a/app/util/modeUtils.js b/app/util/modeUtils.js
+index cbfd392..9cc7c82 100644
+--- a/app/util/modeUtils.js
++++ b/app/util/modeUtils.js
+@@ -352,7 +352,10 @@ export const getBicycleCompatibleModes = (config, modes) =>
+  */
+ export const modesAsOTPModes = modes =>
+   modes
+-    .map(mode => mode.split('_'))
++    .map(mode =>
++      // CABLE_CAR is an OTP mode of its own and not a mode with a qualifier
++      mode === TransportMode.CableCar ? [mode] : mode.split('_'),
++    )
+     .map(modeAndQualifier =>
+       modeAndQualifier.length > 1
+         ? { mode: modeAndQualifier[0], qualifier: modeAndQualifier[1] }
+diff --git a/app/util/planParamUtil.js b/app/util/planParamUtil.js
+index 1d3f60f..9c0d48e 100644
+--- a/app/util/planParamUtil.js
++++ b/app/util/planParamUtil.js
+@@ -14,6 +14,34 @@ import { getCitybikeNetworks, getDefaultNetworks } from './citybikes';
+ import { getCustomizedSettings } from '../store/localStorage';
+ import { estimateItineraryDistance } from './geo-utils';
+ 
++/**
++ * Retrieves the transit operators that the user can switch off in the
++ * settings, i.e. an array of { id: feed scoped agency id, name }.
++ *
++ * @param {*} config the configuration for the software installation
++ */
++export const getOperatorFilterOperators = config =>
++  Array.isArray(config?.operatorFilter?.operators)
++    ? config.operatorFilter.operators
++    : [];
++
++/**
++ * Retrieves the ids of the transit operators (agencies) that the user has
++ * switched off. Ids which are not configured (anymore) are ignored.
++ *
++ * @param {*} config the configuration for the software installation
++ */
++export const getBannedAgencies = config => {
++  const { bannedAgencies } = getCustomizedSettings();
++  if (!Array.isArray(bannedAgencies)) {
++    return [];
++  }
++  const operatorIds = getOperatorFilterOperators(config).map(
++    operator => operator.id,
++  );
++  return bannedAgencies.filter(id => operatorIds.includes(id)).sort();
++};
++
+ /**
+  * Retrieves the default settings from the configuration.
+  *
+@@ -29,6 +57,7 @@ export const getDefaultSettings = config => {
+     allowedBikeRentalNetworks: config.transportModes.citybike.defaultValue
+       ? getDefaultNetworks(config)
+       : [],
++    bannedAgencies: [],
+   };
+ };
+ 
+@@ -53,6 +82,7 @@ export const getCurrentSettings = config => {
+         ].sort()
+       : defaultSettings.modes,
+     allowedBikeRentalNetworks: getCitybikeNetworks(),
++    bannedAgencies: getBannedAgencies(config),
+   };
+ };
+ 
+@@ -147,6 +177,7 @@ export const getSettings = config => {
+           ),
+       ),
+     allowedBikeRentalNetworks: custSettings.allowedBikeRentalNetworks,
++    bannedAgencies: getBannedAgencies(config),
+     includeBikeSuggestions: custSettings.includeBikeSuggestions,
+     includeCarSuggestions: custSettings.includeCarSuggestions,
+     includeParkAndRideSuggestions: custSettings.includeParkAndRideSuggestions,
+@@ -257,6 +288,10 @@ export const preparePlanParams = (config, useRelaxedRoutingPreferences) => (
+   const walkBoardCost = useRelaxedRoutingPreferences
+     ? defaultSettings.walkBoardCost
+     : settings.walkBoardCost;
++  // Transit operators (agencies) that the user has switched off
++  const bannedAgencies = useRelaxedRoutingPreferences
++    ? defaultSettings.bannedAgencies
++    : settings.bannedAgencies;
+ 
+   return {
+     ...defaultSettings,
+@@ -285,6 +320,13 @@ export const preparePlanParams = (config, useRelaxedRoutingPreferences) => (
+     ticketTypes,
+     modeWeight: config.customWeights,
+     allowedBikeRentalNetworks: allowedBikeRentalNetworksMapped,
++    bannedAgencies,
++    // InputBanned.agencies is a comma-separated list of feed scoped agency ids.
++    // Left undefined (i.e. not sent) if no operator is switched off.
++    banned:
++      bannedAgencies.length > 0
++        ? { agencies: bannedAgencies.join(',') }
++        : undefined,
+     shouldMakeWalkQuery:
+       !wheelchair && linearDistance < config.suggestWalkMaxDistance,
+     shouldMakeBikeQuery:
+diff --git a/app/util/queryUtils.js b/app/util/queryUtils.js
+index 728665e..fefb5ed 100644
+--- a/app/util/queryUtils.js
++++ b/app/util/queryUtils.js
+@@ -181,6 +181,7 @@ export const planQuery = graphql`
+     $bikeSpeed: Float
+     $optimize: OptimizeType
+     $unpreferred: InputUnpreferred
++    $banned: InputBanned
+     $allowedBikeRentalNetworks: [String]
+     $modeWeight: InputModeWeight
+   ) {
+@@ -204,6 +205,7 @@ export const planQuery = graphql`
+         bikeSpeed: $bikeSpeed
+         optimize: $optimize
+         unpreferred: $unpreferred
++        banned: $banned
+         allowedBikeRentalNetworks: $allowedBikeRentalNetworks
+         modeWeight: $modeWeight
+       )
+@@ -234,6 +236,7 @@ export const moreItinerariesQuery = graphql`
+     $bikeSpeed: Float
+     $optimize: OptimizeType
+     $unpreferred: InputUnpreferred
++    $banned: InputBanned
+     $allowedBikeRentalNetworks: [String]
+   ) {
+     plan(
+@@ -254,6 +257,7 @@ export const moreItinerariesQuery = graphql`
+       bikeSpeed: $bikeSpeed
+       optimize: $optimize
+       unpreferred: $unpreferred
++      banned: $banned
+       allowedVehicleRentalNetworks: $allowedBikeRentalNetworks
+     ) {
+       ...SummaryPlanContainer_plan
+diff --git a/app/util/shapes.js b/app/util/shapes.js
+index ff18ab4..82dd814 100644
+--- a/app/util/shapes.js
++++ b/app/util/shapes.js
+@@ -21,6 +21,7 @@ const mapLayerOptionStopOrTerminalShape = PropTypes.shape({
+   subway: PropTypes.shape(mapLayerOptionShape),
+   ferry: PropTypes.shape(mapLayerOptionShape),
+   funicular: PropTypes.shape(mapLayerOptionShape),
++  cable_car: PropTypes.shape(mapLayerOptionShape),
+ });
+ 
+ export const mapLayerOptionsShape = PropTypes.shape({
+diff --git a/digitransit-component/packages/digitransit-component-autosuggest/src/helpers/translations.js b/digitransit-component/packages/digitransit-component-autosuggest/src/helpers/translations.js
+index b619f18..e5af56e 100644
+--- a/digitransit-component/packages/digitransit-component-autosuggest/src/helpers/translations.js
++++ b/digitransit-component/packages/digitransit-component-autosuggest/src/helpers/translations.js
+@@ -13,6 +13,7 @@ const translations = {
+     back: 'Zurück',
+     bikerentalstation: 'Leihrad-Station',
+     bus: 'Bus',
++    cable_car: 'Cable Car',
+     cancel: 'Abbrechen',
+     'clear-button-label': 'Löschen',
+     'clear-search-history': 'Suchhistorie löschen',
+@@ -86,6 +87,7 @@ const translations = {
+     bikepark: 'Park & Ride for bikes',
+     bikerentalstation: 'Bike station',
+     bus: 'bus',
++    cable_car: 'Cable car',
+     cancel: 'Cancel',
+     carpark: 'Park & Ride',
+     'clear-button-label': 'Clear',
+@@ -128,20 +130,20 @@ const translations = {
+       'There are {{count}} suggestions available',
+     'search-current-suggestion': 'Current selection: {{selection}}',
+     street: 'Street',
+-    subway: 'Metro',
++    subway: 'BART',
+     station: 'Station',
+     stop: 'Stop',
+     'stop-near-you': 'Search stops and routes',
+     'stop-near-you-airplane': 'Search flights or airports',
+     'stop-near-you-bus': 'Search bus routes or stops',
+-    'stop-near-you-citybike': 'Search city bike stations',
++    'stop-near-you-citybike': 'Search bikeshare stations',
+     'stop-near-you-rail': 'Search train routes or stations',
+-    'stop-near-you-subway': 'Search metro routes or stations ',
+-    'stop-near-you-tram': 'Search tram routes or stops',
++    'stop-near-you-subway': 'Search BART routes or stations ',
++    'stop-near-you-tram': 'Search light rail & streetcar routes or stops',
+     'stop-route-station': 'Bus and stop search',
+     'today-at': 'today at',
+     'tomorrow-at': 'tomorrow at',
+-    tram: 'Tram',
++    tram: 'Light rail & streetcar',
+     track: 'Track',
+     'use-own-position': 'Use current location',
+     'select-from-map': 'Select position from map',
+diff --git a/digitransit-component/packages/digitransit-component-suggestion-item/src/index.js b/digitransit-component/packages/digitransit-component-suggestion-item/src/index.js
+index b53180f..5950da7 100644
+--- a/digitransit-component/packages/digitransit-component-suggestion-item/src/index.js
++++ b/digitransit-component/packages/digitransit-component-suggestion-item/src/index.js
+@@ -108,6 +108,7 @@ function getIconProperties(
+     ['route-SUBWAY', 'subway'],
+     ['route-FERRY', 'mode-ferry'],
+     ['route-FUNICULAR', 'mode-funicular'],
++    ['route-CABLE_CAR', 'mode-tram'],
+     ['route-AIRPLANE', 'airplane'],
+     ['edit', 'edit'],
+     ['icon-icon_home', 'home'],
+@@ -137,6 +138,10 @@ function getIconProperties(
+       'FUNICULAR-digitransit',
+       { icon: 'search-funicular-stop-digitransit', color: 'mode-funicular' },
+     ],
++    [
++      'CABLE_CAR-digitransit',
++      { icon: 'search-tram-stop-digitransit', color: 'mode-tram' },
++    ],
+     ['RAIL-default', { icon: 'search-rail-stop-default', color: 'mode-rail' }],
+     [
+       'RAIL-digitransit',
+diff --git a/digitransit-search-util/packages/digitransit-search-util-execute-search-immidiate/index.js b/digitransit-search-util/packages/digitransit-search-util-execute-search-immidiate/index.js
+index 91044d1..56f5eb4 100644
+--- a/digitransit-search-util/packages/digitransit-search-util-execute-search-immidiate/index.js
++++ b/digitransit-search-util/packages/digitransit-search-util-execute-search-immidiate/index.js
+@@ -219,6 +219,7 @@ const routeLayers = [
+   'route-FERRY',
+   'route-SUBWAY',
+   'route-AIRPLANE',
++  'route-CABLE_CAR',
+ ];
+ const locationLayers = ['favouritePlace', 'venue', 'address', 'street'];
+ const parkingLayers = ['carpark', 'bikepark'];
+diff --git a/digitransit-search-util/packages/digitransit-search-util-uniq-by-label/index.js b/digitransit-search-util/packages/digitransit-search-util-uniq-by-label/index.js
+index 453ddc1..dce541e 100644
+--- a/digitransit-search-util/packages/digitransit-search-util-uniq-by-label/index.js
++++ b/digitransit-search-util/packages/digitransit-search-util-uniq-by-label/index.js
+@@ -81,6 +81,7 @@ export const getNameLabel = memoize(
+       case 'route-SUBWAY':
+       case 'route-FERRY':
+       case 'route-FUNICULAR':
++      case 'route-CABLE_CAR':
+       case 'route-AIRPLANE':
+         return !plain && suggestion.shortName
+           ? [
+diff --git a/sass/base/_helper-classes.scss b/sass/base/_helper-classes.scss
+index 9e555d0..d01f68a 100644
+--- a/sass/base/_helper-classes.scss
++++ b/sass/base/_helper-classes.scss
+@@ -34,6 +34,9 @@
+ .funicular {
+   color: $funicular-color;
+ }
++.cable_car {
++  color: $cable-car-color;
++}
+ .car {
+   color: $car-color;
+ }
+diff --git a/sass/themes/btp/_theme.scss b/sass/themes/btp/_theme.scss
+index 26162fe..c826ece 100644
+--- a/sass/themes/btp/_theme.scss
++++ b/sass/themes/btp/_theme.scss
+@@ -14,6 +14,7 @@ $btp-metro: #2e5ea2;
+ $btp-rail: #6d984f;
+ $btp-ferry: #ee992c;
+ $btp-funicular: #e91dbe;
++$btp-cable-car: #8c4a1e;
+ $btp-bike: $btp-dark;
+ $btp-wait: #aaaaaa;
+ 
+@@ -46,6 +47,7 @@ $metro-color: $btp-metro;
+ $rail-color: $btp-rail;
+ $ferry-color: $btp-ferry;
+ $funicular-color: $btp-funicular;
++$cable-car-color: $btp-cable-car;
+ 
+ // $walk-color: #925b30;
+ $bicycle-color: $btp-bike;
+diff --git a/sass/themes/default/_theme.scss b/sass/themes/default/_theme.scss
+index f2f06be..d81d53e 100644
+--- a/sass/themes/default/_theme.scss
++++ b/sass/themes/default/_theme.scss
+@@ -69,6 +69,7 @@ $metro-color: $livi-subway-orange;
+ $rail-color: $livi-rail-purple;
+ $ferry-color: $livi-ferry-blue;
+ $funicular-color: $livi-funicular-pink;
++$cable-car-color: $tram-color;
+ $citybike-color: #f2b62d;
+ $citybike-off-color: #919191;
+ $walk-color: #666;
+diff --git a/test/unit/util/modeUtils.test.js b/test/unit/util/modeUtils.test.js
+index f7d4805..de43fa0 100644
+--- a/test/unit/util/modeUtils.test.js
++++ b/test/unit/util/modeUtils.test.js
+@@ -741,5 +741,13 @@ describe('modeUtils', () => {
+       expect(result[1]).to.deep.equal({ mode: 'BICYCLE', qualifier: 'RENT' });
+       expect(result[2]).to.deep.equal({ mode: 'WALK' });
+     });
++
++    it('should not split CABLE_CAR into a mode and a qualifier', () => {
++      const result = utils.modesAsOTPModes(['CABLE_CAR', 'WALK']);
++
++      expect(result.length).to.equal(2);
++      expect(result[0]).to.deep.equal({ mode: 'CABLE_CAR' });
++      expect(result[1]).to.deep.equal({ mode: 'WALK' });
++    });
+   });
+ });
+diff --git a/test/unit/util/planParamUtil.test.js b/test/unit/util/planParamUtil.test.js
+index 5a11c7c..a1ddbd2 100644
+--- a/test/unit/util/planParamUtil.test.js
++++ b/test/unit/util/planParamUtil.test.js
+@@ -341,6 +341,35 @@ describe('planParamUtil', () => {
+       const { allowedBikeRentalNetworks } = params;
+       expect(allowedBikeRentalNetworks).to.deep.equal(['foo']);
+     });
++
++    it('should not ban anything if no operator is switched off', () => {
++      const params = utils.preparePlanParams(config, false)(...defaultProps);
++      expect(params.banned).to.equal(undefined);
++    });
++
++    it('should ban the configured operators that are switched off', () => {
++      const configWithOperators = {
++        ...config,
++        operatorFilter: {
++          operators: [
++            { id: '1:BA', name: 'BART' },
++            { id: '1:CT', name: 'Caltrain' },
++            { id: '1:SF', name: 'Muni' },
++          ],
++        },
++      };
++      setCustomizedSettings({ bannedAgencies: ['1:SF', '1:BA', '1:XX'] });
++      const params = utils.preparePlanParams(
++        configWithOperators,
++        false,
++      )(...defaultProps);
++      expect(params.banned).to.deep.equal({ agencies: '1:BA,1:SF' });
++      const relaxedParams = utils.preparePlanParams(
++        configWithOperators,
++        true,
++      )(...defaultProps);
++      expect(relaxedParams.banned).to.equal(undefined);
++    });
+   });
+ 
+   describe('getDefaultSettings', () => {

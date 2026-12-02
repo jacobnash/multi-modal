@@ -83,6 +83,9 @@ ENV APP_TITLE=${APP_TITLE}
 ARG APP_DESCRIPTION='Plan trips with bike & transit'
 ENV APP_DESCRIPTION=${APP_DESCRIPTION}
 
+ARG FEEDBACK_URL=https://github.com/langbein-daniel/BikeTripPlanner/issues
+ENV FEEDBACK_URL=${FEEDBACK_URL}
+
 ARG PORT=8080
 ENV PORT=${PORT}
 EXPOSE ${PORT}
