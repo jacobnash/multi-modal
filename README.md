@@ -87,7 +87,7 @@ On a server this can run from cron, for example at 3 am on the first of each mon
 
 ## Putting it online
 
-`make start` serves on localhost only. [UPSTREAM-README.md](UPSTREAM-README.md#deployment) describes running it behind nginx-proxy with a domain and automatic HTTPS certificates, using the files in [deployment/](deployment/). You need a server with about 16 GB RAM, or you can build the images on one machine, `make publish` them to a registry and run them on another.
+`make start` serves on localhost only. `make deploy` puts the whole planner behind one HTTPS address (by default `https://trip.nash.engineering`, set in `deployment/production.env`) with automatic certificates. [docs/DEPLOY.md](docs/DEPLOY.md) has the requirements and steps. The files from upstream for a multi-domain nginx setup are still in `deployment/` and described in [UPSTREAM-README.md](UPSTREAM-README.md#deployment).
 
 ## For app developers
 
@@ -145,7 +145,7 @@ Still open:
 
 - [ ] `make build` and `make start` as single commands. The steps were run one by one with the same commands, because the build machine needed local workarounds.
 - [ ] `download.geofabrik.de` was unreachable from the build machine, so the Geofabrik alternative in `.env` is untested.
-- [ ] Not online: this has only run on a build machine. See "Putting it online".
+- [ ] Not online yet. `make deploy` was tested end to end on the build machine with a local address (smoke test and web UI through the single address); issuing the real certificate needs the DNS record and a public server.
 - [ ] Fares cover regular adult single rides only: no passes, youth or senior fares, or fare capping. They follow the feed, which for example has a Clipper transfer credit from BART to Muni but none from Muni to BART. See `trip-proxy/FARES.md` for the full list of limits.
 - [ ] No service alerts: OpenTripPlanner 2.4 rejects 511's alerts feed (some alerts refer to entities with an empty id). About 28% of 511's arrival predictions are rejected too, mostly for Muni (negative dwell times in the feed).
 - [ ] The 511 key appears in OpenTripPlanner's start-up log, because it is part of the feed URL. Treat the container log as sensitive.

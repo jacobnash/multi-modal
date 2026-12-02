@@ -124,6 +124,16 @@ start: stop  ## (Re-)Start local BikeTripPlanner instance.
 	# API_511_KEY is passed on for live arrival times; sudo would drop it otherwise.
 	sudo --preserve-env=API_511_KEY docker compose $(COMPOSE_ARGS) up -d --wait
 
+.PHONY: deploy
+deploy:  ## Start (or restart) on a public server with HTTPS. See docs/DEPLOY.md.
+	sudo --preserve-env=API_511_KEY docker compose $(COMPOSE_ARGS) --env-file .env --env-file deployment/production.env \
+	  -f docker-compose.yml -f deployment/production.yml up -d --wait
+
+.PHONY: undeploy
+undeploy:  ## Stop the public instance. Certificates are kept.
+	sudo docker compose $(COMPOSE_ARGS) --env-file .env --env-file deployment/production.env \
+	  -f docker-compose.yml -f deployment/production.yml down
+
 .PHONY: stop
 stop:  ## Stop local BikeTripPlanner instance.
 	sudo docker compose $(COMPOSE_ARGS) down

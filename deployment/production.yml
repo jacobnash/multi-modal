@@ -1,0 +1,55 @@
+# Additions to ../docker-compose.yml for a public server: one HTTPS address in
+# front of all services, and containers that come back after a reboot.
+# Start with `make deploy`. See docs/DEPLOY.md.
+services:
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - '80:80/tcp'
+      - '443:443/tcp'
+      - '443:443/udp'
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+    volumes:
+      - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates. Keep this volume: Let's Encrypt limits how often a certificate can be issued.
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - proxy
+    depends_on:
+      digitransit-ui:
+        condition: service_healthy
+
+  digitransit-ui:
+    restart: unless-stopped
+    environment:
+      OTP_URL: ${PUBLIC_URL:?}/otp/routers/default/
+      GEOCODING_BASE_URL: ${PUBLIC_URL:?}/v1
+      DEFAULT_MAP_URL: ${PUBLIC_URL:?}/styles/bicycle/
+      STOP_MAP_URL: ${PUBLIC_URL:?}/otp/routers/default/vectorTiles/stops,stations/
+
+  tileserver-gl:
+    restart: unless-stopped
+  opentripplanner:
+    restart: unless-stopped
+  trip-proxy:
+    restart: unless-stopped
+  api:
+    restart: unless-stopped
+  libpostal:
+    restart: unless-stopped
+  placeholder:
+    restart: unless-stopped
+  interpolation:
+    restart: unless-stopped
+  pip:
+    restart: unless-stopped
+  elasticsearch:
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:
