@@ -1,0 +1,184 @@
+import Foundation
+
+// Models for the response of the plan query in docs/api-samples/plan-query.graphql.
+// Everything the router may leave out or set to null is optional.
+
+public struct PlanData: Decodable, Equatable, Sendable {
+    public let plan: Plan?
+}
+
+public struct Plan: Decodable, Equatable, Sendable {
+    public let routingErrors: [RoutingError]
+    public let itineraries: [Itinerary]
+
+    public init(routingErrors: [RoutingError] = [], itineraries: [Itinerary]) {
+        self.routingErrors = routingErrors
+        self.itineraries = itineraries
+    }
+
+    private enum CodingKeys: String, CodingKey { case routingErrors, itineraries }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        routingErrors = try container.decodeIfPresent([RoutingError].self, forKey: .routingErrors) ?? []
+        itineraries = try container.decodeIfPresent([Itinerary].self, forKey: .itineraries) ?? []
+    }
+}
+
+public struct RoutingError: Decodable, Equatable, Sendable {
+    public let code: String
+    public let description: String?
+}
+
+public struct Itinerary: Decodable, Equatable, Sendable {
+    /// Epoch milliseconds.
+    public let startTime: Double
+    /// Epoch milliseconds.
+    public let endTime: Double
+    /// Seconds.
+    public let duration: Double
+    /// Metres. For bike trips this includes the distance ridden.
+    public let walkDistance: Double?
+    public let elevationGained: Double?
+    public let elevationLost: Double?
+    public let legs: [Leg]
+
+    public var startDate: Date { Date(timeIntervalSince1970: startTime / 1000) }
+    public var endDate: Date { Date(timeIntervalSince1970: endTime / 1000) }
+}
+
+public struct Leg: Decodable, Equatable, Sendable {
+    /// The router's mode name: WALK, BICYCLE, CAR, BUS, TRAM, RAIL, SUBWAY, FERRY, CABLE_CAR, ...
+    public let mode: String
+    /// Epoch milliseconds.
+    public let startTime: Double
+    /// Epoch milliseconds.
+    public let endTime: Double
+    /// Seconds.
+    public let duration: Double?
+    /// Metres.
+    public let distance: Double?
+    public let realTime: Bool?
+    /// Seconds.
+    public let departureDelay: Double?
+    /// Seconds.
+    public let arrivalDelay: Double?
+    public let transitLeg: Bool?
+    public let rentedBike: Bool?
+    public let headsign: String?
+    public let from: Place
+    public let to: Place
+    public let route: Route?
+    public let trip: Trip?
+    public let intermediateStops: [IntermediateStop]?
+    public let legGeometry: LegGeometry?
+    public let steps: [Step]?
+
+    public var startDate: Date { Date(timeIntervalSince1970: startTime / 1000) }
+    public var endDate: Date { Date(timeIntervalSince1970: endTime / 1000) }
+    public var kind: LegMode { LegMode(rawValue: mode) ?? .other }
+    public var isTransit: Bool { transitLeg ?? (route != nil) }
+    public var isRentedBike: Bool { rentedBike ?? false }
+    public var isLive: Bool { realTime ?? false }
+    /// Decoded geometry; empty when the leg has none.
+    public var coordinates: [Coordinate] { Polyline.decode(legGeometry?.points ?? "") }
+}
+
+public struct Place: Decodable, Equatable, Sendable {
+    public let name: String?
+    public let lat: Double
+    public let lon: Double
+    public let stop: StopReference?
+    public let bikeRentalStation: PlaceBikeRentalStation?
+
+    public var coordinate: Coordinate { Coordinate(lat: lat, lon: lon) }
+}
+
+public struct StopReference: Decodable, Equatable, Sendable {
+    public let gtfsId: String
+    public let code: String?
+    public let platformCode: String?
+}
+
+/// A dock as it appears on a place of a leg.
+public struct PlaceBikeRentalStation: Decodable, Equatable, Sendable {
+    public let stationId: String
+    public let name: String?
+    public let bikesAvailable: Int?
+    public let spacesAvailable: Int?
+    public let networks: [String]?
+}
+
+public struct Route: Decodable, Equatable, Sendable {
+    public let gtfsId: String?
+    public let shortName: String?
+    public let longName: String?
+    public let mode: String?
+    /// Hex colour without '#', as in GTFS. Often missing.
+    public let color: String?
+    public let textColor: String?
+    public let agency: Agency?
+}
+
+public struct Agency: Decodable, Equatable, Hashable, Sendable {
+    public let gtfsId: String?
+    public let name: String?
+}
+
+public struct Trip: Decodable, Equatable, Sendable {
+    public let gtfsId: String?
+    public let tripHeadsign: String?
+    /// The backend currently answers null (with an entry in `errors`) for this field.
+    public let bikesAllowed: String?
+}
+
+public struct IntermediateStop: Decodable, Equatable, Sendable {
+    public let name: String?
+    public let lat: Double
+    public let lon: Double
+}
+
+public struct LegGeometry: Decodable, Equatable, Sendable {
+    public let length: Int?
+    /// Google encoded polyline, precision 5.
+    public let points: String?
+}
+
+public struct Step: Decodable, Equatable, Sendable {
+    public let distance: Double?
+    public let relativeDirection: String?
+    public let absoluteDirection: String?
+    public let streetName: String?
+    public let lat: Double?
+    public let lon: Double?
+}
+
+public struct Coordinate: Equatable, Hashable, Sendable, Codable {
+    public var lat: Double
+    public var lon: Double
+
+    public init(lat: Double, lon: Double) {
+        self.lat = lat
+        self.lon = lon
+    }
+
+    /// Distance in metres (equirectangular approximation, fine at city scale).
+    public func distance(to other: Coordinate) -> Double {
+        let dLat = (other.lat - lat) * .pi / 180
+        let dLon = (other.lon - lon) * .pi / 180 * cos(lat * .pi / 180)
+        return 6_371_000 * (dLat * dLat + dLon * dLon).squareRoot()
+    }
+}
+
+public enum LegMode: String, Sendable, CaseIterable {
+    case walk = "WALK"
+    case bicycle = "BICYCLE"
+    case car = "CAR"
+    case bus = "BUS"
+    case tram = "TRAM"
+    case rail = "RAIL"
+    case subway = "SUBWAY"
+    case ferry = "FERRY"
+    case cableCar = "CABLE_CAR"
+    case other = ""
+}

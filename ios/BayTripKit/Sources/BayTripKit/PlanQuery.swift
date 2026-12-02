@@ -1,0 +1,48 @@
+import Foundation
+
+/// The text of the plan query.
+public enum PlanQuery {
+    /// The query that is sent: docs/api-samples/plan-query.graphql plus the rider settings
+    /// `walkSpeed`, `walkReluctance` and `wheelchair` (arguments of `plan` in OpenTripPlanner 2.4, see docs/API.md).
+    public static let text = make(
+        extraVariables: ", $walkSpeed: Float, $walkReluctance: Float, $wheelchair: Boolean",
+        extraArguments: ", walkSpeed: $walkSpeed, walkReluctance: $walkReluctance, wheelchair: $wheelchair"
+    )
+
+    /// Exactly docs/api-samples/plan-query.graphql (a unit test compares the two).
+    public static let sample = make(extraVariables: "", extraArguments: "")
+
+    static func make(extraVariables: String, extraArguments: String) -> String {
+        """
+        query Plan($fromPlace: String!, $toPlace: String!, $date: String!, $time: String!, $modes: [TransportMode!], $arriveBy: Boolean, $numItineraries: Int, $bikeSpeed: Float, $optimize: OptimizeType, $triangle: InputTriangle, $banned: InputBanned, $allowedVehicleRentalNetworks: [String], $pageCursor: String\(extraVariables)) {
+          plan(fromPlace: $fromPlace, toPlace: $toPlace, date: $date, time: $time, transportModes: $modes, arriveBy: $arriveBy, numItineraries: $numItineraries, bikeSpeed: $bikeSpeed, optimize: $optimize, triangle: $triangle, banned: $banned, allowedVehicleRentalNetworks: $allowedVehicleRentalNetworks, pageCursor: $pageCursor\(extraArguments)) {
+            routingErrors { code description }
+            itineraries {
+              startTime endTime duration walkDistance elevationGained elevationLost
+              legs {
+                mode startTime endTime duration distance realTime departureDelay arrivalDelay transitLeg rentedBike headsign
+                from { name lat lon stop { gtfsId code platformCode } bikeRentalStation { stationId name bikesAvailable spacesAvailable networks } }
+                to { name lat lon stop { gtfsId code platformCode } bikeRentalStation { stationId name bikesAvailable spacesAvailable networks } }
+                route { gtfsId shortName longName mode color textColor agency { gtfsId name } }
+                trip { gtfsId tripHeadsign bikesAllowed }
+                intermediateStops { name lat lon }
+                legGeometry { length points }
+                steps { distance relativeDirection absoluteDirection streetName lat lon }
+              }
+            }
+          }
+        }
+        """
+    }
+
+    public static let bikeRentalStations =
+        "{ bikeRentalStations { stationId name lat lon bikesAvailable spacesAvailable capacity networks state } }"
+
+    public static let agencies = "{ agencies { gtfsId name } }"
+
+    public static let stopDepartures = """
+        query StopDepartures($id: String!, $numberOfDepartures: Int) { stop(id: $id) { gtfsId name lat lon \
+        stoptimesWithoutPatterns(numberOfDepartures: $numberOfDepartures) { realtime realtimeState scheduledDeparture \
+        realtimeDeparture departureDelay serviceDay headsign trip { gtfsId route { shortName longName mode agency { name } } } } } }
+        """
+}
