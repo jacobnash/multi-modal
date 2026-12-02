@@ -73,21 +73,20 @@ final class FakeBackend: HTTPTransport, @unchecked Sendable {
         }
     }
 
-    private func record(_ request: URLRequest) -> Error? {
+    /// Records the request and decides the answer at the moment the request arrives, so that answers
+    /// are given out in the order of the requests however long each one then takes.
+    private func record(_ request: URLRequest) -> (failure: Error?, queued: HTTPResponse?) {
         lock.lock()
         defer { lock.unlock() }
         recorded.append(request)
-        return failure
-    }
-
-    private func nextQueuedPlanResponse() -> HTTPResponse? {
-        lock.lock()
-        defer { lock.unlock() }
-        return planResponses.isEmpty ? nil : planResponses.removeFirst()
+        let body = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
+        let isPlainPlan = body.contains("query Plan(") && !body.contains("legswap:")
+        let queued = isPlainPlan && !planResponses.isEmpty ? planResponses.removeFirst() : nil
+        return (failure, queued)
     }
 
     func send(_ request: URLRequest) async throws -> HTTPResponse {
-        let failure = record(request)
+        let (failure, queued) = record(request)
         if delay > .zero { try await Task.sleep(for: delay) }
         if let failure { throw failure }
 
@@ -98,7 +97,7 @@ final class FakeBackend: HTTPTransport, @unchecked Sendable {
         if body.contains("bikeRentalStations") { return try Samples.response("bikeshare-stations.json") }
         if body.contains("stoptimesWithoutPatterns") { return try Samples.response("stop-departures.json") }
         if body.contains("legswap:") { return try Samples.response("plan-leg-swap-drive-to-millbrae.json") }
-        return try nextQueuedPlanResponse() ?? Samples.response("plan-walk-transit.json")
+        return try queued ?? Samples.response("plan-walk-transit.json")
     }
 }
 

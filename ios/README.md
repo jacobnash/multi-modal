@@ -2,7 +2,7 @@
 
 A native iPhone client (Swift, SwiftUI, iOS 17+) for the trip planner in this repository. It talks to the same backend as the web UI: trip planning through the trip-proxy (GraphQL) and the Pelias geocoder, as described in [docs/API.md](../docs/API.md). The map is Apple's (MapKit); the project's own tile server is not needed. No third-party dependencies, no API keys.
 
-> **Status: the app itself has never been compiled.** It was written on Linux, where there is no Xcode, iOS SDK or simulator. What *is* verified: all logic lives in the Swift package `BayTripKit/`, which builds on Linux and passes its unit tests there (111 tests against the captured requests and responses in `docs/api-samples/`). The SwiftUI views in `App/` and the XcodeGen project definition were only checked for syntax. Expect to fix a few things on the first build; see the [first build checklist](#first-build-checklist).
+> **Status: the app itself has never been compiled.** It was written on Linux, where there is no Xcode, iOS SDK or simulator. What *is* verified: all logic lives in the Swift package `BayTripKit/`, which builds on Linux and passes its unit tests there (144 tests against the captured requests and responses in `docs/api-samples/`). The SwiftUI views in `App/` and the XcodeGen project definition were only checked for syntax. Expect to fix a few things on the first build; see the [first build checklist](#first-build-checklist).
 
 ## What is where
 
@@ -10,10 +10,24 @@ A native iPhone client (Swift, SwiftUI, iOS 17+) for the trip planner in this re
 |---|---|---|
 | `BayTripKit/Sources/BayTripKit` | Foundation only: models for the API responses, the plan query, building request variables from the rider's settings, leg swap, polyline decoding, formatting (miles/feet, durations, times), labels and colours, the GraphQL and geocoder clients | Built and unit-tested on Linux |
 | `BayTripKit/Sources/BayTripAppModel` | The app's state as `@Observable` classes: search form, stored settings, planning, the leg swap flow, debounced autocomplete, Bay Wheels docks for the map, stop departures. Uses the toolchain's Observation module, no UI framework | Built and unit-tested on Linux |
+| `BayTripKit/Sources/BayTripGuidance`, `BayTripRecording`, `BayTripWearables`, `BayTripVoice` | Turn-by-turn, ride recording with auto-pause, watch delivery, spoken prompts: see [Sub-projects](#sub-projects) | Logic built and unit-tested on Linux; device parts not started |
 | `App/Sources` | SwiftUI views, MapKit map, CoreLocation. Thin: they bind to `BayTripAppModel` | **Not compiled** |
 | `App/Resources` | `Config.plist` (default server addresses), `operators.json` (operators that can be switched off, a copy of `OPERATOR_FILTERS` in `.env`; a test keeps them equal), asset catalog | Parsed, files read by tests |
 | `AppTests` | A few tests that need the app bundle | **Not compiled** |
 | `project.yml` | XcodeGen definition: app target, the package as a local dependency, unit test target | **Never run through XcodeGen** |
+
+## Sub-projects
+
+Four features beyond trip planning, each a target of its own in the `BayTripKit` package with its own tests. For each, the logic that needs no device is written and tested; the part that needs Xcode, an iPhone or a watch is not started. None of them is connected to the app's views yet.
+
+| Target | Tested here | Still to do on a Mac and device |
+|---|---|---|
+| `BayTripGuidance`: turn-by-turn | Words for every step the router returns ("Turn left onto Sloat Boulevard"), progress along a leg, the next turn and the distance to it, when to announce it (bike: 200 m ahead and at the turn; on foot: at the turn), boarding and "your stop is next" from the stops in between, off-route detection, arrival | Feed it from CoreLocation with background location; a guidance screen; re-planning when off the route; tune the distances on real rides |
+| `BayTripRecording`: ride recording with auto-pause | Records the bike legs and pauses for the rest from the plan (waiting for and riding the ferry, train or bus; walking), pauses when standing still or moving too fast to be a bike, distance and riding time, GPX export with heart rate, cadence and power | Save to Apple Health (which Strava and others import); Bluetooth sensors; detect a trip that departs from the plan with the phone's motion data; direct Strava upload needs a registered Strava app and a small server piece for its secret |
+| `BayTripWearables`: guidance on a watch | Notification texts that any watch mirroring phone notifications shows (Garmin, Apple Watch), "pause your watch" reminders for a watch that records by itself, course files (GPX) per bike leg with a point per turn, the message format and tap patterns for a companion Apple Watch app | Post the notifications; share the course file; check what a Garmin shows for an imported course; write the Apple Watch app itself |
+| `BayTripVoice`: spoken prompts and Siri | Text as it should be spoken ("19th Ave & Sloat Blvd" becomes "19th Avenue and Sloat Boulevard"), what is said when the ride pauses and resumes, answers to "what's my next turn", "how far to the ferry", "when does my ride leave", "how far have I ridden" | Speak with the system voice over music and with the screen locked; App Intents so Siri and Shortcuts can ask the questions and pause or resume the ride |
+
+`BayTripFixtures` is test support for these: a made-up bike → ferry → bus → walk trip with complete geometry, because the captured samples have theirs shortened.
 
 ## Prerequisites
 
