@@ -1,0 +1,50 @@
+[
+  {
+    "id": "1:BA",
+    "name": "BART"
+  },
+  {
+    "id": "1:CT",
+    "name": "Caltrain"
+  },
+  {
+    "id": "1:SF",
+    "name": "Muni"
+  },
+  {
+    "id": "1:AC",
+    "name": "AC Transit"
+  },
+  {
+    "id": "1:SM",
+    "name": "SamTrans"
+  },
+  {
+    "id": "1:SC",
+    "name": "VTA"
+  },
+  {
+    "id": "1:GG",
+    "name": "Golden Gate Transit"
+  },
+  {
+    "id": "1:GF",
+    "name": "Golden Gate Ferry"
+  },
+  {
+    "id": "1:SB",
+    "name": "San Francisco Bay Ferry"
+  },
+  {
+    "id": "1:SA",
+    "name": "SMART"
+  },
+  {
+    "id": "1:AM",
+    "name": "Capitol Corridor"
+  },
+  {
+    "id": "1:CE",
+    "name": "ACE"
+  }
+]

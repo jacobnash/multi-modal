@@ -1,0 +1,5 @@
+{
+  "tripPlanningBaseUrl": "http://10.0.2.2:8085",
+  "geocoderBaseUrl": "http://10.0.2.2:4000",
+  "mapTilesBaseUrl": "http://10.0.2.2:7070"
+}

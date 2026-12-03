@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The backend is self-hosted. During development it is reached over plain HTTP
+  on the local network: http://10.0.2.2:8085 from the emulator, or the LAN
+  address of the machine that runs it (for example http://192.168.1.20:8085)
+  from a phone. Android's network security config can only list host names,
+  not address ranges, and the LAN address is not known when the app is built,
+  so cleartext traffic is permitted here and narrowed down in code instead:
+  CleartextGuard (see AndroidBackend.kt) refuses every http:// request whose
+  host is not on the local network, for the app's own requests and for the
+  map's tile requests. Everything else must be https://.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
