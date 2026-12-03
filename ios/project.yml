@@ -33,6 +33,12 @@ targets:
         product: BayTripKit
       - package: BayTripKit
         product: BayTripAppModel
+      - package: BayTripKit
+        product: BayTripGuidance
+      - package: BayTripKit
+        product: BayTripVoice
+      - package: BayTripKit
+        product: BayTripNavigation
     info:
       path: App/Info.plist
       properties:
@@ -46,7 +52,12 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
         # "Current location" as the start of a trip.
-        NSLocationWhenInUseUsageDescription: Your location is used as the starting point of a trip when you choose "Current location". It is sent only to the trip planner server set in Settings.
+        NSLocationWhenInUseUsageDescription: Your location is used as the starting point of a trip when you choose "Current location", and to guide you turn by turn once you start a trip. It is sent only to the trip planner server set in Settings.
+        # Turn-by-turn keeps following the trip and speaking with the screen locked or another app
+        # in front. Positions are only read while a trip is being navigated.
+        UIBackgroundModes:
+          - location
+          - audio
         # Plain HTTP is allowed for local addresses only (localhost, *.local, unqualified
         # host names), so the simulator can talk to a stack started with `make start`.
         # A hosted backend must use HTTPS.
@@ -112,6 +123,8 @@ schemes:
         # The package's own tests (the same ones `swift test` runs).
         - package: BayTripKit/BayTripKitTests
         - package: BayTripKit/BayTripAppModelTests
+        - package: BayTripKit/BayTripGuidanceTests
+        - package: BayTripKit/BayTripNavigationTests
     archive:
       config: Release
 

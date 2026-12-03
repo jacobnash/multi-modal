@@ -2,7 +2,7 @@
 
 A native iPhone client (Swift, SwiftUI, iOS 17+) for the trip planner in this repository. It talks to the same backend as the web UI: trip planning through the trip-proxy (GraphQL) and the Pelias geocoder, as described in [docs/API.md](../docs/API.md). The map is Apple's (MapKit); the project's own tile server is not needed. No third-party dependencies, no API keys.
 
-> **Status (2026-12-03):** builds and passes its tests on a Mac with Xcode 27.2 and the iOS 27.2 simulator: 155 package tests (11 end-to-end ones skipped without a backend), the unit tests on the simulator, and 3 UI tests that drive the app against the mock backend. The UI tests also pass on a real iPhone 17 Pro against the mock backend. It has **not** yet been run against the real backend. See [What is verified and what is not](#what-is-verified-and-what-is-not).
+> **Status (2026-12-03):** builds and passes its tests on a Mac with Xcode 27.2 and the iOS 27.2 simulator: 155 package tests at the time (164 now; 11 end-to-end ones skipped without a backend), the unit tests on the simulator, and 3 UI tests that drive the app against the mock backend. The UI tests also pass on a real iPhone 17 Pro against the mock backend. It has **not** yet been run against the real backend. See [What is verified and what is not](#what-is-verified-and-what-is-not).
 
 ## What is where
 
@@ -23,7 +23,7 @@ Four features beyond trip planning, each a target of its own in the `BayTripKit`
 
 | Target | Tested here | Still to do on a Mac and device |
 |---|---|---|
-| `BayTripGuidance`: turn-by-turn | Words for every step the router returns ("Turn left onto Sloat Boulevard"), progress along a leg, the next turn and the distance to it, when to announce it (bike: 200 m ahead and at the turn; on foot: at the turn), boarding and "your stop is next" from the stops in between, off-route detection, arrival | Feed it from CoreLocation with background location; a guidance screen; re-planning when off the route; tune the distances on real rides |
+| `BayTripGuidance` and `BayTripNavigation`: turn-by-turn | Words for every step the router returns ("Turn left onto Sloat Boulevard"), progress along a leg, the next turn and the distance to it, when to announce it (bike: 200 m ahead and at the turn; on foot: at the turn), boarding and "your stop is next" from the stops in between, off-route detection, arrival | Feed it from CoreLocation with background location; a guidance screen; re-planning when off the route; tune the distances on real rides |
 | `BayTripRecording`: ride recording with auto-pause | Records the bike legs and pauses for the rest from the plan (waiting for and riding the ferry, train or bus; walking), pauses when standing still or moving too fast to be a bike, distance and riding time, GPX export with heart rate, cadence and power | Save to Apple Health (which Strava and others import); Bluetooth sensors; detect a trip that departs from the plan with the phone's motion data; direct Strava upload needs a registered Strava app and a small server piece for its secret |
 | `BayTripWearables`: guidance on a watch | Notification texts that any watch mirroring phone notifications shows (Garmin, Apple Watch), "pause your watch" reminders for a watch that records by itself, course files (GPX) per bike leg with a point per turn, the message format and tap patterns for a companion Apple Watch app | Post the notifications; share the course file; check what a Garmin shows for an imported course; write the Apple Watch app itself |
 | `BayTripVoice`: spoken prompts and Siri | Text as it should be spoken ("19th Ave & Sloat Blvd" becomes "19th Avenue and Sloat Boulevard"), what is said when the ride pauses and resumes, answers to "what's my next turn", "how far to the ferry", "when does my ride leave", "how far have I ridden" | Speak with the system voice over music and with the screen locked; App Intents so Siri and Shortcuts can ask the questions and pause or resume the ride |
@@ -93,6 +93,21 @@ Three layers, from what runs anywhere to what needs the simulator:
 `ios/tools/mock_backend.py` stands in for the backend on the usual ports (8085 and 4000) and answers from `docs/api-samples`. It is also the quickest way to see the app work in the simulator without building the real stack: every search returns the sample trips of 2026-12-03, with shortened geometry on the map.
 
 Without `e2e.sh` the end-to-end tests are skipped, so a plain `swift test` needs no backend.
+
+## Turn-by-turn navigation
+
+"Start" on a trip opens a navigation screen: a large arrow with the distance and the instruction, the map following the rider, the planned arrival time, a mute button and "End".
+
+- **Voice:** prompts are spoken with the system voice. Music and podcasts are turned down while a prompt is spoken and come back afterwards.
+- **Background:** navigation keeps following and speaking with the screen locked or another app in front ("location" and "audio" background modes). "While Using the App" location permission is enough; iOS shows its location indicator meanwhile. All of it stops when navigation ends.
+- **Rerouting:** when the rider has been off the route for 8 seconds and at least 3 good position readings, the app asks the backend for a route from the current position to the same destination with the same options. At most one request every 30 seconds; readings with an uncertainty above 50 m do not count.
+- **Transit legs:** "Board the 28 to Daly City BART", then "Get off at the next stop" from the stops in between.
+
+The logic is in the package and tested there (`BayTripGuidance`, `BayTripNavigation`): following the trip, what is announced when, mute, and the reroute rules. **Written since the last Mac build and not yet compiled or tried:** `NavigationScreen.swift`, `SystemSpeaker.swift`, the continuous-position part of `DeviceLocation.swift`, and the UI test `testStartAndEndNavigation`. Announcement distances (bike: 200 m ahead and at 35 m) and the reroute thresholds are starting values to tune on real rides.
+
+To try it in the simulator, feed positions with `xcrun simctl location <device> start ...` or a GPX file, after `xcrun simctl privacy <device> grant location <bundle id>`.
+
+Not built yet: a Live Activity for the lock screen and Dynamic Island, and the Apple Watch companion with turn taps.
 
 ## What the app does
 

@@ -53,6 +53,30 @@ final class SmokeUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Back to original"].waitForExistence(timeout: 2))
     }
 
+    /// Needs location permission for the app; grant it up front so no system alert gets in the way:
+    ///   xcrun simctl privacy booted grant location <bundle id>
+    func testStartAndEndNavigation() {
+        pickPlace(field: "Where from?", typing: "1825 s grant", choosing: "1825 South Grant Street")
+        pickPlace(field: "Where to?", typing: "Embarcadero", choosing: "Embarcadero BART")
+        app.buttons["Plan trip"].tap()
+        let firstTrip = app.cells.firstMatch
+        XCTAssertTrue(firstTrip.waitForExistence(timeout: 30))
+        firstTrip.tap()
+
+        let start = app.buttons["Start"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+
+        // The instruction banner, the mute switch and the way out.
+        XCTAssertTrue(app.descendants(matching: .any)["navigation-instruction"].waitForExistence(timeout: 10))
+        let mute = app.buttons["Mute voice"].firstMatch
+        XCTAssertTrue(mute.waitForExistence(timeout: 5))
+        mute.tap()
+        XCTAssertTrue(app.buttons["Unmute voice"].waitForExistence(timeout: 2))
+        app.buttons["End"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Trip details"].waitForExistence(timeout: 5))
+    }
+
     func testOptionsAreKeptWhileTheAppRuns() {
         app.buttons.containing(.staticText, identifier: "Options").firstMatch.tap()
         let ownBike = app.switches["Bring my own bike"].firstMatch

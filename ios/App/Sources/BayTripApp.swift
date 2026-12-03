@@ -29,6 +29,8 @@ enum Screen: Hashable {
     case results
     /// Index into `TripPlannerModel.itineraries`.
     case itinerary(Int)
+    /// Turn-by-turn navigation along that itinerary.
+    case navigate(Int)
 }
 
 @MainActor
@@ -51,6 +53,10 @@ struct RootView: View {
                         // As in the web UI: back to the list, which shows the adjusted trip and the banner.
                         path = [.results]
                         Task { await model.apply(swap) }
+                    }
+                case .navigate(let index):
+                    if model.itineraries.indices.contains(index) {
+                        NavigationScreen(itinerary: model.itineraries[index], planner: model)
                     }
                 }
             }

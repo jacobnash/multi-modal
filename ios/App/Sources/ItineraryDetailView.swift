@@ -60,6 +60,11 @@ struct ItineraryDetailView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+                NavigationLink(value: Screen.navigate(index)) {
+                    Label("Start", systemImage: "location.north.line.fill")
+                        .font(.body.weight(.semibold))
+                }
+                .accessibilityHint("Turn-by-turn directions along this trip")
             }
 
             Section {
