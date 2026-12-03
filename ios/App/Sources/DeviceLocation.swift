@@ -1,5 +1,3 @@
-// NOT YET COMPILED, see ios/README.md.
-
 import BayTripAppModel
 import BayTripKit
 import CoreLocation

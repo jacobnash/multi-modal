@@ -1,5 +1,3 @@
-// NOT YET COMPILED, see ios/README.md.
-
 import BayTripKit
 import MapKit
 import SwiftUI

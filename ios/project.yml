@@ -1,9 +1,6 @@
 # Xcode project definition for XcodeGen (https://github.com/yonaskolb/XcodeGen).
 # Generate the project with:  cd ios && xcodegen
 # The generated BayTrip.xcodeproj and App/Info.plist are not committed.
-#
-# NOT YET BUILT: this file and the SwiftUI sources in App/ were written without
-# Xcode. See README.md, "First build checklist".
 name: BayTrip
 
 options:

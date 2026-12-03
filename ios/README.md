@@ -2,7 +2,7 @@
 
 A native iPhone client (Swift, SwiftUI, iOS 17+) for the trip planner in this repository. It talks to the same backend as the web UI: trip planning through the trip-proxy (GraphQL) and the Pelias geocoder, as described in [docs/API.md](../docs/API.md). The map is Apple's (MapKit); the project's own tile server is not needed. No third-party dependencies, no API keys.
 
-> **Status: the app itself has never been compiled.** It was written on Linux, where there is no Xcode, iOS SDK or simulator. What *is* verified: all logic lives in the Swift package `BayTripKit/`, which builds on Linux and passes its unit tests there (144 unit tests against the captured requests and responses in `docs/api-samples/`). The SwiftUI views in `App/` and the XcodeGen project definition were only checked for syntax. Expect to fix a few things on the first build; see the [first build checklist](#first-build-checklist).
+> **Status (2026-12-03):** builds and passes its tests on a Mac with Xcode 27.2 and the iOS 27.2 simulator: 155 package tests (11 end-to-end ones skipped without a backend), the unit tests on the simulator, and 3 UI tests that drive the app against the mock backend. It has **not** yet been run against the real backend, on a real iPhone, or looked over by a person for layout. See [What is verified and what is not](#what-is-verified-and-what-is-not).
 
 ## What is where
 
@@ -11,11 +11,11 @@ A native iPhone client (Swift, SwiftUI, iOS 17+) for the trip planner in this re
 | `BayTripKit/Sources/BayTripKit` | Foundation only: models for the API responses, the plan query, building request variables from the rider's settings, leg swap, polyline decoding, formatting (miles/feet, durations, times), labels and colours, the GraphQL and geocoder clients | Built and unit-tested on Linux |
 | `BayTripKit/Sources/BayTripAppModel` | The app's state as `@Observable` classes: search form, stored settings, planning, the leg swap flow, debounced autocomplete, Bay Wheels docks for the map, stop departures. Uses the toolchain's Observation module, no UI framework | Built and unit-tested on Linux |
 | `BayTripKit/Sources/BayTripGuidance`, `BayTripRecording`, `BayTripWearables`, `BayTripVoice` | Turn-by-turn, ride recording with auto-pause, watch delivery, spoken prompts: see [Sub-projects](#sub-projects) | Logic built and unit-tested on Linux; device parts not started |
-| `App/Sources` | SwiftUI views, MapKit map, CoreLocation. Thin: they bind to `BayTripAppModel` | **Not compiled** |
+| `App/Sources` | SwiftUI views, MapKit map, CoreLocation. Thin: they bind to `BayTripAppModel` | Builds; driven by the UI tests on the simulator |
 | `App/Resources` | `Config.plist` (default server addresses), `operators.json` (operators that can be switched off, a copy of `OPERATOR_FILTERS` in `.env`; a test keeps them equal), asset catalog | Parsed, files read by tests |
-| `AppTests`, `AppUITests` | A few tests that need the app bundle; a UI test of the main flow | **Not compiled** |
+| `AppTests`, `AppUITests` | A few tests that need the app bundle; UI tests of the main flow, options and settings | Pass on the simulator (UI tests need the mock backend running) |
 | `tools/mock_backend.py`, `scripts/e2e.sh` | A stand-in backend that answers from the samples, and the end-to-end test runner | Run on Linux |
-| `project.yml` | XcodeGen definition: app target, the package as a local dependency, unit test target | **Never run through XcodeGen** |
+| `project.yml` | XcodeGen definition: app target, the package as a local dependency, unit and UI test targets | Generates with XcodeGen 2.49.0 |
 
 ## Sub-projects
 
@@ -88,7 +88,7 @@ Three layers, from what runs anywhere to what needs the simulator:
 |---|---|---|
 | The real clients over real HTTP against the mock backend | `ios/scripts/e2e.sh --mock` | Runs and passes on Linux (11 tests) |
 | The same tests against a real backend: a local stack, or a hosted one | `ios/scripts/e2e.sh` or `ios/scripts/e2e.sh https://trips.example.org https://geocoder.example.org` | Written to hold for live data; **never run against a real backend** |
-| The app itself in the simulator (XCUITest): search, plan, change a part, back to original | Start `python3 ios/tools/mock_backend.py`, then test the `BayTripUITests` scheme in Xcode | **Scaffold, not compiled** |
+| The app itself in the simulator (XCUITest): search, plan, change a part, back to original; options; settings | Start `python3 ios/tools/mock_backend.py`, then test the `BayTripUITests` scheme in Xcode | Passes on the simulator (3 tests) |
 
 `ios/tools/mock_backend.py` stands in for the backend on the usual ports (8085 and 4000) and answers from `docs/api-samples`. It is also the quickest way to see the app work in the simulator without building the real stack: every search returns the sample trips of 2026-12-03, with shortened geometry on the map.
 
@@ -105,20 +105,23 @@ Without `e2e.sh` the end-to-end tests are skipped, so a plain `swift test` needs
 
 Not in the app because the backend does not offer it: service alerts.
 
-## First build checklist
+## What is verified and what is not
 
-Things most likely to need a fix when this is compiled for the first time, roughly in the order you will meet them:
+Verified on a Mac (Xcode 27.2, iOS 27.2 simulator, 2026-12-03):
 
-1. **`xcodegen` rejects `project.yml`.** Most likely candidates: the two `- package: BayTripKit/...Tests` lines under `schemes.BayTrip.test.targets` (delete them; the package tests still run with `swift test`), and the app depending on two products of the same local package (if needed, use one dependency with `products: [BayTripKit, BayTripAppModel]`).
-2. **Actor isolation errors.** Views that create a model in `init` are marked `@MainActor` (`PlacePickerView`, `TripMapView`, `StopDeparturesView`, `BackendSettingsView`, `BayTripApp`). `DeviceLocation` is a `@MainActor` class with `nonisolated` CoreLocation delegate methods that hop back to the main actor. With a newer compiler or stricter settings these are the places that may need `@preconcurrency`, `nonisolated` or `Sendable` adjustments.
-3. **MapKit for SwiftUI details** in `TripMapView.swift`: `MapPolyline(coordinates:).stroke(_:style:)`, `Annotation` with `.annotationTitles(.hidden)`, `ForEach` inside the map content, `Circle().fill(...).stroke(...)`, `onMapCameraChange(frequency:)`.
-4. **Small type-inference spots:** `.contains(_:in:inverted:)` (a helper on `Binding` in `Bridging.swift`, used for the switches in `OptionsView`), the optional `Double` tags of the walking speed picker, `if case .place(let other)? = ...` in `PlacePickerView`.
-5. **SF Symbol names** are strings and not checked by the compiler. A wrong name shows an empty space: `tram.fill.tunnel` (BART), `train.side.front.car` (train), `cablecar.fill`, `ferry.fill`, `figure.walk.departure`, `flag.checkered`, `ticket`, `arrow.triangle.swap`, `dot.radiowaves.left.and.right`. They are in `LegPresentation.symbolName` (package) and the views.
-6. **App icon:** the asset catalog has an empty `AppIcon` slot, which gives a warning and a blank icon until a 1024×1024 image is added.
-7. **Signing:** fine for the simulator. For a real iPhone set your team in Signing & Capabilities (or `DEVELOPMENT_TEAM` in `project.yml`) and change the bundle identifier `org.baytrip.app` to one of your own.
-8. **Layout has never been seen.** Check the search form, the leg strip of trips with many legs (it falls back to icons only), the leg rows with their two buttons, Dynamic Type and dark mode.
-9. **First run against the real backend:** use Settings → "Test connection". If trip planning answers but results stay empty, compare the request with `docs/api-samples` (the package builds exactly those variables, see `PlanRequestTests`). The app sends three variables the samples do not have, and only when the rider sets them: `walkSpeed`, `walkReluctance` (avoid walking) and `wheelchair`. They are arguments of `plan` in OpenTripPlanner 2.4 according to docs/API.md, but no captured sample exercises them.
-10. **Location permission:** the prompt appears the first time a trip is planned from "Current location". If it was denied, the app says so and asks to type the start.
+- `swift test`: 155 tests, 0 failures, 11 skipped (end-to-end, no backend set). The same result as on Linux.
+- `xcodegen` accepts `project.yml`; the `BayTrip` scheme builds for the simulator without errors.
+- Unit tests of the `BayTrip` scheme on the simulator pass.
+- `BayTripUITests` pass against the mock backend: search with autocomplete, plan, open a trip, "Change this part" → "Drive this part instead", the adjusted-trip banner, "Back to original"; the options sheet; "Test connection" in Settings.
+- Screens were captured by a test and all of them render: symbols, fares, leg strip, map with legs, the change menu, the banner.
+
+Not verified yet:
+
+1. **The real backend.** Everything above used the mock, which answers with the same sample trips whatever is asked (so the map shows the sample trip from Stern Grove to San Mateo even when other places were searched). Run `ios/scripts/e2e.sh` against the real stack first, then the app.
+2. **A person looking at it.** Nobody has judged the layout: the search form, the leg strip of trips with many legs, the leg rows with two buttons, Dynamic Type, dark mode. On the one simulator device available ("iPhone Duo") the toolbar buttons appeared in a column beside the content and Options opened as a popover; whether that is this device's layout or something to change needs a look on a standard iPhone simulator.
+3. **A real iPhone.** Location permission and "Current location", background behaviour, signing (set your team and a bundle identifier of your own; `org.baytrip.app` is a placeholder), and reaching a backend that is not on `localhost`.
+4. **App icon:** the asset catalog has an empty `AppIcon` slot.
+5. **The three extra plan variables** (`walkSpeed`, `walkReluctance`, `wheelchair`) are only sent when the rider sets them and have never met the real router.
 
 ## Design notes
 

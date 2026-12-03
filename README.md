@@ -51,7 +51,7 @@ Then open:
 
 ## iPhone app
 
-A native iPhone client (SwiftUI, iOS 17+) is in [ios/](ios/). Its logic is a Swift package with unit tests against [docs/api-samples/](docs/api-samples/); the app itself has not been compiled yet. See [ios/README.md](ios/README.md) for how to build it with Xcode and what to expect on the first build.
+A native iPhone client (SwiftUI, iOS 17+) is in [ios/](ios/). Its logic is a Swift package with unit tests against [docs/api-samples/](docs/api-samples/). It builds and passes its tests in the simulator against a mock backend; it has not yet run against the real backend or on a real iPhone. See [ios/README.md](ios/README.md).
 
 ## Settings
 
@@ -153,7 +153,7 @@ Still open:
 - [ ] Fares cover regular adult single rides only: no passes, youth or senior fares, or fare capping. They follow the feed, which for example has a Clipper transfer credit from BART to Muni but none from Muni to BART. See `trip-proxy/FARES.md` for the full list of limits.
 - [ ] No service alerts: OpenTripPlanner 2.4 rejects 511's alerts feed (some alerts refer to entities with an empty id). About 28% of 511's arrival predictions are rejected too, mostly for Muni (negative dwell times in the feed).
 - [ ] The 511 key appears in OpenTripPlanner's start-up log, because it is part of the feed URL. Treat the container log as sensitive.
-- [ ] A native iPhone app is being written on branch `ios-app`; it has not been compiled yet.
+- [ ] A native iPhone app is on branch `ios-app`. It builds and passes its tests in the simulator against a mock backend; not yet run against the real backend or on a real iPhone.
 - [ ] The e-bike choice changes speed and hill avoidance for your own bike. Bay Wheels bikes are routed as one kind of bike, although the fleet has both classic and electric ones.
 - [ ] Operators that are not listed in `OPERATOR_FILTERS` can not be switched off; 12 of the 41 are listed.
 - [ ] The bounding box excludes the far ends of some lines in the feed (for example ACE to Stockton and Capitol Corridor beyond Vacaville).

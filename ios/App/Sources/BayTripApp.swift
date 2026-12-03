@@ -1,6 +1,3 @@
-// NOT YET COMPILED: this SwiftUI layer was written without Xcode (see ios/README.md,
-// "First build checklist"). All logic lives in the BayTripKit package, which is tested.
-
 import BayTripAppModel
 import BayTripKit
 import SwiftUI

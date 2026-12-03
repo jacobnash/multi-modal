@@ -1,6 +1,3 @@
-// NOT YET COMPILED OR RUN, see ios/README.md. A scaffold: the flow is written against the labels
-// the views use today and will need adjusting once the app has been seen on a simulator.
-
 import XCTest
 
 /// Drives the real app in the simulator through its main flow.
