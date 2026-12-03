@@ -120,6 +120,29 @@ final class TripPlannerModelTests: XCTestCase {
         XCTAssertNil(backend.planVariables.last?.pageCursor)
     }
 
+    func testReplanFromWhereTheRiderIsKeepsDestinationAndSettings() async throws {
+        let backend = FakeBackend()
+        let model = try makeModel(backend)
+        let nothing = try await model.replan(from: Coordinate(lat: 37.72, lon: -122.47), now: Samples.sampleTime)
+        XCTAssertNil(nothing, "no trip planned yet")
+        XCTAssertTrue(backend.requests.isEmpty)
+
+        model.settings.ownBike = true
+        await model.plan()
+        let later = Samples.sampleTime.addingTimeInterval(600)
+        let route = try await model.replan(from: Coordinate(lat: 37.72, lon: -122.47), now: later)
+        XCTAssertNotNil(route)
+        let sent = try XCTUnwrap(backend.planVariables.last)
+        XCTAssertEqual(sent.fromPlace, "Current location::37.72,-122.47")
+        XCTAssertEqual(sent.toPlace, backend.planVariables.first?.toPlace)
+        XCTAssertEqual([sent.date, sent.time], ["2026-12-03", "08:40:00"])
+        XCTAssertFalse(sent.arriveBy)
+        XCTAssertEqual(sent.modes, backend.planVariables.first?.modes)
+        XCTAssertEqual(sent.bikeSpeed, 5.55)
+        XCTAssertNil(sent.pageCursor)
+        XCTAssertEqual(model.itineraries.count, 2, "the list of results is left alone")
+    }
+
     func testNoItinerariesGivesAnExplanation() async throws {
         let backend = FakeBackend()
         backend.queuePlanResponse(HTTPResponse(statusCode: 200, body: Data(

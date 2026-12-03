@@ -17,6 +17,7 @@ let package = Package(
         .library(name: "BayTripRecording", targets: ["BayTripRecording"]),
         .library(name: "BayTripWearables", targets: ["BayTripWearables"]),
         .library(name: "BayTripVoice", targets: ["BayTripVoice"]),
+        .library(name: "BayTripNavigation", targets: ["BayTripNavigation"]),
     ],
     targets: [
         .target(name: "BayTripKit"),
@@ -27,6 +28,9 @@ let package = Package(
         .target(name: "BayTripWearables", dependencies: ["BayTripKit", "BayTripGuidance", "BayTripRecording"]),
         .target(name: "BayTripVoice", dependencies: ["BayTripKit", "BayTripGuidance", "BayTripRecording"]),
         .target(name: "BayTripFixtures", dependencies: ["BayTripKit"]),
+        // The navigation screen's state: follows the trip, speaks, reroutes. No UI framework.
+        .target(name: "BayTripNavigation", dependencies: ["BayTripKit", "BayTripGuidance", "BayTripVoice"]),
+        .testTarget(name: "BayTripNavigationTests", dependencies: ["BayTripNavigation", "BayTripFixtures"]),
         .testTarget(name: "BayTripGuidanceTests", dependencies: ["BayTripGuidance", "BayTripFixtures"]),
         .testTarget(name: "BayTripRecordingTests", dependencies: ["BayTripRecording", "BayTripFixtures"]),
         .testTarget(name: "BayTripWearablesTests", dependencies: ["BayTripWearables", "BayTripFixtures"]),

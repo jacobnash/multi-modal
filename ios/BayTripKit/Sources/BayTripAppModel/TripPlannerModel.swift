@@ -206,6 +206,16 @@ public final class TripPlannerModel {
         return LegSwap.options(forLegAt: index, of: itinerary, origin: trip.origin, destination: trip.destination)
     }
 
+    /// A new route to the destination of the current trip from where the rider is now, with the same
+    /// settings. For navigation when the rider has left the route. `nil` when the router finds none.
+    public func replan(from position: Coordinate, now: Date) async throws -> Itinerary? {
+        guard let trip else { return nil }
+        let variables = PlanRequestBuilder.variables(
+            from: TripPlace(name: TripEndpoint.currentLocationTitle, coordinate: position), to: trip.destination,
+            time: .leaveAt(now), settings: settings, operators: configuration.operators, now: now, numItineraries: 3)
+        return try await makePlanner().plan(variables).itineraries.first
+    }
+
     private func show(_ itineraries: [Itinerary], emptyMessage: String?) {
         self.itineraries = itineraries
         self.emptyMessage = emptyMessage
