@@ -2,7 +2,7 @@
 
 A native iPhone client (Swift, SwiftUI, iOS 17+) for the trip planner in this repository. It talks to the same backend as the web UI: trip planning through the trip-proxy (GraphQL) and the Pelias geocoder, as described in [docs/API.md](../docs/API.md). The map is Apple's (MapKit); the project's own tile server is not needed. No third-party dependencies, no API keys.
 
-> **Status (2026-12-03):** builds and passes its tests on a Mac with Xcode 27.2 and the iOS 27.2 simulator: 155 package tests (11 end-to-end ones skipped without a backend), the unit tests on the simulator, and 3 UI tests that drive the app against the mock backend. It has **not** yet been run against the real backend, on a real iPhone, or looked over by a person for layout. See [What is verified and what is not](#what-is-verified-and-what-is-not).
+> **Status (2026-12-03):** builds and passes its tests on a Mac with Xcode 27.2 and the iOS 27.2 simulator: 155 package tests (11 end-to-end ones skipped without a backend), the unit tests on the simulator, and 3 UI tests that drive the app against the mock backend. The UI tests also pass on a real iPhone 17 Pro against the mock backend. It has **not** yet been run against the real backend. See [What is verified and what is not](#what-is-verified-and-what-is-not).
 
 ## What is where
 
@@ -115,13 +115,18 @@ Verified on a Mac (Xcode 27.2, iOS 27.2 simulator, 2026-12-03):
 - `BayTripUITests` pass against the mock backend: search with autocomplete, plan, open a trip, "Change this part" → "Drive this part instead", the adjusted-trip banner, "Back to original"; the options sheet; "Test connection" in Settings.
 - Screens were captured by a test and all of them render: symbols, fares, leg strip, map with legs, the change menu, the banner.
 
+Verified on a real iPhone 17 Pro (2026-12-03, a local signed build that was not committed):
+
+- The same UI tests pass on the phone, with the mock backend reached over HTTPS through a temporary tunnel.
+- The toolbar buttons sit in the navigation bar and Options opens as a sheet. On the "iPhone Duo" simulator, the only iPhone device type the iOS 27 simulator runtimes offer, the toolbar shows in a column beside the content and Options opens as a popover; that is the device, not the app, and the UI tests handle both.
+- Base addresses with a path work (`https://host:10000/trip`), so both services can sit behind one host name.
+
 Not verified yet:
 
 1. **The real backend.** Everything above used the mock, which answers with the same sample trips whatever is asked (so the map shows the sample trip from Stern Grove to San Mateo even when other places were searched). Run `ios/scripts/e2e.sh` against the real stack first, then the app.
-2. **A person looking at it.** Nobody has judged the layout: the search form, the leg strip of trips with many legs, the leg rows with two buttons, Dynamic Type, dark mode. On the one simulator device available ("iPhone Duo") the toolbar buttons appeared in a column beside the content and Options opened as a popover; whether that is this device's layout or something to change needs a look on a standard iPhone simulator.
-3. **A real iPhone.** Location permission and "Current location", background behaviour, signing (set your team and a bundle identifier of your own; `org.baytrip.app` is a placeholder), and reaching a backend that is not on `localhost`.
-4. **App icon:** the asset catalog has an empty `AppIcon` slot.
-5. **The three extra plan variables** (`walkSpeed`, `walkReluctance`, `wheelchair`) are only sent when the rider sets them and have never met the real router.
+2. **Use on a ride.** "Current location" with the permission prompt, behaviour in the background, and how the layout reads outdoors, with Dynamic Type and in dark mode, have not been tried by a person.
+3. **Distribution.** `project.yml` still has the placeholder bundle identifier `org.baytrip.app` and no team, and the asset catalog has an empty `AppIcon` slot. A TestFlight upload needs all three, plus `Config.plist` pointing at a hosted backend over HTTPS.
+4. **The three extra plan variables** (`walkSpeed`, `walkReluctance`, `wheelchair`) are only sent when the rider sets them and have never met the real router.
 
 ## Design notes
 
