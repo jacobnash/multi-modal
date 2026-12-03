@@ -24,6 +24,8 @@ This is a Bay Area configuration of [langbein-daniel/BikeTripPlanner](https://gi
 
 Prerequisites: `docker compose`, `jq`, `sudo`, `make`, `curl`, `unzip`, `python3`, about 16 GB RAM and 60 GB free disk.
 
+On macOS, use GNU make 4 (`brew install make`, then run `gmake` wherever this README says `make`): the `make` that ships with macOS is version 3.81, which ignores `.ONESHELL`, so the build steps lose their shell variables. With Docker Desktop, give it at least 16 GB of memory in its settings.
+
 ```shell
 # 1. Transit data. Needs a free token from https://511.org/open-data/token
 export API_511_KEY=...          # never commit this
