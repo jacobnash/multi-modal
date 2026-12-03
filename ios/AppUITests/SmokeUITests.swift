@@ -59,10 +59,17 @@ final class SmokeUITests: XCTestCase {
     func testOptionsAreKeptWhileTheAppRuns() {
         app.buttons.containing(.staticText, identifier: "Options").firstMatch.tap()
         let ownBike = app.switches["Bring my own bike"].firstMatch
+        // The Bike section is at the bottom of the list, below the operators: scroll to it.
+        for _ in 0..<5 where !ownBike.exists { app.swipeUp() }
         XCTAssertTrue(ownBike.waitForExistence(timeout: 5))
-        ownBike.tap()
-        XCTAssertTrue(app.staticTexts["Biking speed"].waitForExistence(timeout: 2), "bike choices appear with the own bike")
-        app.buttons["Done"].tap()
+        // Tapping the middle of the row does not flip a SwiftUI Toggle: tap the switch itself.
+        ownBike.switches.firstMatch.tap()
+        let bikingSpeed = app.staticTexts["Biking speed"].firstMatch
+        for _ in 0..<3 where !bikingSpeed.exists { app.swipeUp() } // the bike choices appear below the switch
+        XCTAssertTrue(bikingSpeed.waitForExistence(timeout: 2), "bike choices appear with the own bike")
+        let done = app.buttons["Done"].firstMatch
+        for _ in 0..<5 where !done.exists { app.swipeDown() } // the navigation bar scrolls away with the list
+        done.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Bike +'")).firstMatch.waitForExistence(timeout: 2))
     }
 
