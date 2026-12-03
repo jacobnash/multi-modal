@@ -93,6 +93,10 @@ On a server this can run from cron, for example at 3 am on the first of each mon
 
 [docs/API.md](docs/API.md) describes what a client talks to (trip planning, leg swap, geocoder, map layers), with captured sample requests and responses in [docs/api-samples/](docs/api-samples/).
 
+## Android app
+
+A native Android client (Kotlin, Jetpack Compose, MapLibre) is in [android/](android/): `cd android && ./gradlew assembleDebug`. It compiles and its JVM tests pass, but it has not been run on a device yet; [android/README.md](android/README.md) explains how to build, install and point it at a backend, and lists what is verified.
+
 ## Data sources
 
 | Data | Source | Configured in |
