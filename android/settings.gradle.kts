@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "bay-area-trip-planner"
+rootProject.name = "multi-modal"
 include(":core", ":app")

@@ -120,7 +120,7 @@ class MainActivityTest {
     @Test
     fun `the activity starts and plans a trip`() {
         val container = (compose.activity.application as TestApplication).container
-        compose.onNodeWithText("Bay Area Trip Planner").assertExists()
+        compose.onNodeWithText("multi-modal").assertExists()
         compose.onNodeWithTag("originField").performTextInput("Embarcadero")
         compose.onNodeWithTag("suggestion-0").performClick()
         compose.onNodeWithTag("destinationField").performTextInput("1825 s grant")

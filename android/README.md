@@ -1,4 +1,4 @@
-# Bay Area Trip Planner for Android
+# multi-modal for Android
 
 A native Android client (Kotlin, Jetpack Compose) for the trip planner in this repository. It talks to the same backend as the web UI: the trip-proxy (GraphQL), the Pelias geocoder and the map tile server, as described in [docs/API.md](../docs/API.md). It needs no API keys and has no Google Play services dependency.
 
@@ -111,7 +111,7 @@ Not verified, because the app never ran on a device or emulator:
 
 ## Open questions
 
-- **Name and id.** The app is called "Bay Area Trip Planner" (`APP_TITLE` in `.env`) and its application id is `org.baytrip.android`, chosen to go with the iOS project's `org.baytrip` prefix. The id can not be changed after publishing; say if you want another.
+- **Application id.** The app is called "multi-modal" (`app_name` in `app/src/main/res/values/strings.xml`). Its application id is still `org.baytrip.android`, chosen to go with the iOS project's `org.baytrip` prefix. The id can not be changed after publishing; say if you want another.
 - **Minimum Android version** is 8.0 (API 26). Say if older phones matter.
 - **Icon.** A placeholder (white route on green) is in `app/src/main/res/drawable/ic_launcher.xml`.
 - **Default backend.** Once the backend is hosted, put its `https://` addresses into `assets/config.json`.

@@ -54,12 +54,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import org.baytrip.app.LocationProvider
 import org.baytrip.app.PlaceField
 import org.baytrip.app.PlaceInput
 import org.baytrip.app.PlannerClock
+import org.baytrip.app.R
 import org.baytrip.app.Screen
 import org.baytrip.app.TimeMode
 import org.baytrip.app.TripUiState
@@ -72,7 +74,7 @@ import org.baytrip.core.TransitMode
 
 @Composable
 fun SearchBar(viewModel: TripViewModel) {
-    ScreenBar("Bay Area Trip Planner", onBack = null) {
+    ScreenBar(stringResource(R.string.app_name), onBack = null) {
         IconButton(onClick = { viewModel.open(Screen.MAP) }) { Icon(Icons.Filled.Map, contentDescription = "Map") }
         IconButton(onClick = { viewModel.open(Screen.BACKEND) }) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
     }

@@ -148,7 +148,7 @@ object MapStyle {
     /** A MapLibre style with one raster layer. Needs no API key, fonts or sprites. */
     fun rasterStyle(tileUrlTemplate: String): JsonObject = buildJsonObject {
         put("version", 8)
-        put("name", "Bay Area Trip Planner")
+        put("name", "multi-modal")
         putJsonObject("sources") {
             putJsonObject("background") {
                 put("type", "raster")
