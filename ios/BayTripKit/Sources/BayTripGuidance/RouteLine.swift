@@ -28,9 +28,10 @@ public struct RouteLine: Equatable, Sendable {
         public var offset: Double
     }
 
-    /// The closest point on the line at or after `minimumAlong` metres. Searching forwards only keeps
-    /// progress from jumping back where a route passes the same place twice.
-    public func project(_ position: Coordinate, minimumAlong: Double = 0) -> Projection {
+    /// The closest point on the line between `minimumAlong` and `maximumAlong` metres. Searching forwards
+    /// only keeps progress from jumping back where a route passes the same place twice; an upper limit
+    /// keeps a position beside the route from snapping to a part of it that lies further on.
+    public func project(_ position: Coordinate, minimumAlong: Double = 0, maximumAlong: Double = .infinity) -> Projection {
         guard let first = coordinates.first else { return Projection(distanceAlong: 0, offset: .infinity) }
         guard coordinates.count > 1 else { return Projection(distanceAlong: 0, offset: first.distance(to: position)) }
         // Flat coordinates in metres around the position; fine at the scale of a leg.
@@ -40,7 +41,7 @@ public struct RouteLine: Equatable, Sendable {
             ((c.lon - position.lon) * metresPerLon, (c.lat - position.lat) * metresPerLat)
         }
         var best = Projection(distanceAlong: 0, offset: .infinity)
-        for index in 1..<coordinates.count where cumulative[index] >= minimumAlong {
+        for index in 1..<coordinates.count where cumulative[index] >= minimumAlong && cumulative[index - 1] <= maximumAlong {
             let a = flat(coordinates[index - 1]), b = flat(coordinates[index])
             let dx = b.x - a.x, dy = b.y - a.y
             let lengthSquared = dx * dx + dy * dy
@@ -48,8 +49,8 @@ public struct RouteLine: Equatable, Sendable {
             t = min(1, max(0, t))
             let segment = cumulative[index] - cumulative[index - 1]
             var along = cumulative[index - 1] + t * segment
-            if along < minimumAlong {
-                along = minimumAlong
+            if along < minimumAlong || along > maximumAlong {
+                along = min(max(along, minimumAlong), maximumAlong)
                 t = segment > 0 ? (along - cumulative[index - 1]) / segment : 0
             }
             let px = a.x + t * dx, py = a.y + t * dy

@@ -90,6 +90,8 @@ public struct TripGuide: Sendable {
 
     public let itinerary: Itinerary
     public let legs: [LegGuide]
+    /// Metres of the current leg's line, to tell what share of the leg is still ahead.
+    public var currentLegLength: Double { legs.indices.contains(legIndex) ? legs[legIndex].line.length : 0 }
     public let destinationName: String
     public var units: DistanceUnits
 
@@ -99,7 +101,16 @@ public struct TripGuide: Sendable {
     static let departedRadius = 120.0
 
     public private(set) var legIndex = 0
+    /// A position is matched to the route within this many metres ahead of the last one.
+    static let lookAhead = 150.0
+    /// A position this close to a part of the route further on has rejoined it there (after a gap in the positions or a shortcut).
+    static let rejoinRadius = 25.0
+    /// Turns closer together than this are announced as one: "Turn left onto A, then turn right onto B".
+    static let chainDistance = 40.0
+
     private var progress = 0.0
+    /// Metres between the latest position and the route.
+    private var offset = 0.0
     private var announced: Set<String> = []
     private var boarded = false
     public private(set) var hasArrived = false
@@ -146,19 +157,23 @@ public struct TripGuide: Sendable {
         // A position can finish one leg and start the next; a few rounds cover very short legs.
         for _ in 0..<4 {
             let guide = legs[legIndex]
-            let projection = guide.line.project(position, minimumAlong: progress)
-            let remaining = max(0, guide.line.length - projection.distanceAlong)
-            let isLast = legIndex == legs.count - 1
-            let atEnd = remaining <= TripGuide.arrivalRadius && projection.offset <= 3 * TripGuide.arrivalRadius
+            let located: (along: Double, offset: Double)
             if guide.leg.isTransit {
+                let projection = guide.line.project(position, minimumAlong: progress)
+                located = (projection.distanceAlong, projection.offset)
                 // On the vehicle once it has moved away from the stop where the rider boards.
-                if !boarded, guide.leg.from.coordinate.distance(to: position) > TripGuide.departedRadius, projection.distanceAlong > TripGuide.departedRadius {
+                if !boarded, guide.leg.from.coordinate.distance(to: position) > TripGuide.departedRadius, located.along > TripGuide.departedRadius {
                     boarded = true
                 }
-                if boarded { progress = projection.distanceAlong }
+                if boarded { progress = located.along }
             } else {
-                progress = projection.distanceAlong
+                located = locate(position, on: guide)
+                progress = located.along
             }
+            offset = located.offset
+            let remaining = max(0, guide.line.length - located.along)
+            let isLast = legIndex == legs.count - 1
+            let atEnd = remaining <= TripGuide.arrivalRadius && located.offset <= 3 * TripGuide.arrivalRadius
             let finished = guide.leg.isTransit ? (boarded && atEnd) : atEnd
             guard finished else { break }
             if isLast {
@@ -175,6 +190,23 @@ public struct TripGuide: Sendable {
         return (status, prompts)
     }
 
+    /// Where a position is on a street leg. A position beside the route does not move progress: without
+    /// this, a rider who has left the route would be matched to whatever part of it comes closest further
+    /// on, and turns in between would be skipped.
+    private func locate(_ position: Coordinate, on guide: LegGuide) -> (along: Double, offset: Double) {
+        let limit = PromptDistances.for(guide.leg.kind).offRoute
+        let windowEnd = progress + TripGuide.lookAhead
+        let near = guide.line.project(position, minimumAlong: progress, maximumAlong: windowEnd)
+        // On the route just ahead: the normal case.
+        if near.offset <= limit, near.distanceAlong < windowEnd { return (near.distanceAlong, near.offset) }
+        // Right on the route further on: positions were missing for a while, or the rider took a shortcut.
+        let ahead = guide.line.project(position, minimumAlong: progress)
+        if ahead.offset <= TripGuide.rejoinRadius { return (ahead.distanceAlong, ahead.offset) }
+        if near.offset <= limit { return (near.distanceAlong, near.offset) }
+        // Beside the route: stay where the rider left it.
+        return (progress, near.offset)
+    }
+
     /// The instruction that applies now: the first step ("Head east on ...") until the rider has set off,
     /// then the first turn that is still ahead.
     private func nextManeuver(in guide: LegGuide) -> Maneuver? {
@@ -186,10 +218,9 @@ public struct TripGuide: Sendable {
         let guide = legs[legIndex]
         let leg = guide.leg
         let presentation = LegPresentation(leg)
-        let projection = guide.line.project(position, minimumAlong: progress)
         let remaining = max(0, guide.line.length - progress)
         var status = GuidanceStatus(legIndex: legIndex, phase: .street, headline: "", detail: "", side: .straight,
-                                    distanceToNext: nil, remainingInLeg: remaining, offRouteDistance: projection.offset, isOffRoute: false)
+                                    distanceToNext: nil, remainingInLeg: remaining, offRouteDistance: offset, isOffRoute: false)
         if hasArrived {
             status.phase = .arrived
             status.headline = "You have arrived at \(destinationName)"
@@ -218,7 +249,7 @@ public struct TripGuide: Sendable {
         }
 
         let distances = PromptDistances.for(leg.kind)
-        status.isOffRoute = projection.offset > distances.offRoute
+        status.isOffRoute = offset > distances.offRoute
         // The next turn: the first one that is still ahead. The first step ("Head south") counts until the rider has set off.
         if let next = nextManeuver(in: guide) {
             let distance = max(0, next.distanceAlong - progress)
@@ -234,7 +265,7 @@ public struct TripGuide: Sendable {
             status.distanceToNext = remaining
         }
         if status.isOffRoute {
-            status.detail = "\(Formatting.distance(projection.offset, units: units)) from the route"
+            status.detail = "\(Formatting.distance(offset, units: units)) from the route"
         }
         return status
     }
@@ -264,16 +295,34 @@ public struct TripGuide: Sendable {
                 // Back on the route: the warning may be given again next time.
                 announced.remove("leg\(legIndex)-offroute")
             }
-            if let next = nextManeuver(in: guide),
+            // Turns are only announced while the rider is on the route.
+            if !status.isOffRoute, let next = nextManeuver(in: guide),
                let index = guide.maneuvers.firstIndex(of: next) {
                 let distance = max(0, next.distanceAlong - progress)
+                // A turn that follows within a few metres is announced together with this one.
+                var instruction = next.instruction
+                var chained: Int?
+                if index + 1 < guide.maneuvers.count, guide.maneuvers[index + 1].distanceAlong - next.distanceAlong <= TripGuide.chainDistance {
+                    chained = index + 1
+                    instruction += ", then \(StepInstruction.lowercasedFirst(guide.maneuvers[index + 1].instruction))"
+                }
+                var fired = false
                 if distance <= distances.now {
-                    new.append(once("leg\(legIndex)-m\(index)-now", .now, next.instruction, side: next.side))
+                    let prompt = once("leg\(legIndex)-m\(index)-now", .now, instruction, side: next.side)
+                    fired = prompt != nil
+                    new.append(prompt)
                     // Close already: the early announcement is not needed any more.
                     announced.insert("leg\(legIndex)-m\(index)-approach")
                 } else if let approach = distances.approach, distance <= approach {
-                    new.append(once("leg\(legIndex)-m\(index)-approach", .approach,
-                                    "In \(Formatting.distance(distance, units: units)), \(StepInstruction.lowercasedFirst(next.instruction))", side: next.side))
+                    let prompt = once("leg\(legIndex)-m\(index)-approach", .approach,
+                                      "In \(Formatting.distance(distance, units: units)), \(StepInstruction.lowercasedFirst(instruction))", side: next.side)
+                    fired = prompt != nil
+                    new.append(prompt)
+                }
+                if fired, let chained {
+                    // The second turn has been said; it is not announced again a few seconds later.
+                    announced.insert("leg\(legIndex)-m\(chained)-approach")
+                    announced.insert("leg\(legIndex)-m\(chained)-now")
                 }
             }
         }

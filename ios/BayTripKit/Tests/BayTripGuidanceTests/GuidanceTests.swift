@@ -86,6 +86,9 @@ final class StepInstructionTests: XCTestCase {
         XCTAssertEqual(StepInstruction.text(step("UTURN_LEFT", nil, "Main Street")), "Make a U-turn onto Main Street")
         XCTAssertEqual(StepInstruction.text(step("CIRCLE_CLOCKWISE", nil, "Main Street")), "At the roundabout, take the exit onto Main Street")
         XCTAssertEqual(StepInstruction.text(step("SOMETHING_NEW", nil, "Main Street")), "Continue on Main Street")
+        XCTAssertEqual(StepInstruction.text(step("RIGHT", "EAST", "parking aisle")), "Turn right into the parking lot")
+        XCTAssertEqual(StepInstruction.text(step("DEPART", "NORTHEAST", "parking aisle")), "Head northeast through the parking lot")
+        XCTAssertEqual(StepInstruction.text(step("DEPART", "SOUTH", "pathway")), "Head south on the path")
         XCTAssertEqual(StepInstruction.side("SLIGHTLY_LEFT"), .left)
         XCTAssertEqual(StepInstruction.side("HARD_RIGHT"), .right)
         XCTAssertEqual(StepInstruction.side("UTURN_RIGHT"), .uTurn)
@@ -230,6 +233,90 @@ final class TripGuideTests: XCTestCase {
 
         XCTAssertFalse(guide.update(position: SyntheticTrip.point(east: 260, north: 0), time: time).status.isOffRoute)
         XCTAssertEqual(guide.update(position: SyntheticTrip.point(east: 300, north: 150), time: time).prompts.map(\.kind), [.offRoute])
+    }
+
+    /// Found on a replayed ride: 150 m beside the route just before a turn, the position was matched to
+    /// the route beyond the turn, which skipped that turn and announced a later one.
+    func testAPositionBesideTheRouteDoesNotSkipTurns() throws {
+        // East 600 m, north 200 m, west 400 m, north 300 m: three turns, and the route doubles back.
+        let corners: [(Double, Double)] = [(0, 0), (600, 0), (600, 200), (200, 200), (200, 500)]
+        func at(_ corner: (Double, Double)) -> [String: Any] {
+            let c = SyntheticTrip.point(east: corner.0, north: corner.1)
+            return ["lat": c.lat, "lon": c.lon]
+        }
+        func step(_ direction: String, _ street: String, _ corner: (Double, Double)) -> [String: Any] {
+            at(corner).merging(["relativeDirection": direction, "absoluteDirection": "EAST", "streetName": street, "distance": 100]) { a, _ in a }
+        }
+        let data = try JSONSerialization.data(withJSONObject: [
+            "mode": "BICYCLE", "startTime": 0, "endTime": 600_000, "transitLeg": false,
+            "from": at(corners[0]), "to": at(corners[4]),
+            "legGeometry": ["points": Polyline.encode(SyntheticTrip.path(corners))],
+            "steps": [step("DEPART", "First Street", corners[0]), step("LEFT", "East 16th Avenue", corners[1]),
+                      step("LEFT", "South Claremont Street", corners[2]), step("RIGHT", "9th Avenue", corners[3])],
+        ] as [String: Any])
+        let itinerary = Itinerary(startTime: 0, endTime: 600_000, duration: 600, legs: [try JSONDecoder().decode(Leg.self, from: data)])
+        var guide = TripGuide(itinerary: itinerary)
+        var prompts: [GuidancePrompt] = []
+        for position in SyntheticTrip.path([(0, 0), (380, 0)], spacing: 7) {
+            prompts += guide.update(position: position, time: start).prompts
+        }
+        // 220 m before the turn the rider swerves 150 m north: closer to the stretch that doubles back than to their own.
+        var seen: [GuidanceStatus] = []
+        for position in SyntheticTrip.path([(380, 0), (380, 150), (500, 150)], spacing: 7) {
+            let result = guide.update(position: position, time: start)
+            seen.append(result.status)
+            prompts += result.prompts
+        }
+        let last = try XCTUnwrap(seen.last)
+        XCTAssertTrue(last.isOffRoute)
+        XCTAssertEqual(last.headline, "Turn left onto East 16th Avenue", "still the turn that was next when the rider left the route")
+        XCTAssertEqual(last.remainingInLeg, itinerary.legs[0].distance ?? 1120, accuracy: 400)
+        XCTAssertGreaterThan(last.remainingInLeg, 1100, "progress did not jump ahead")
+        XCTAssertEqual(prompts.map(\.text), ["Head east on First Street", "You are off the route."])
+
+        // Back on the route where they left it: the turn is announced as if nothing happened.
+        for position in SyntheticTrip.path([(500, 150), (500, 0), (600, 0), (600, 100)], spacing: 7) {
+            prompts += guide.update(position: position, time: start).prompts
+        }
+        XCTAssertEqual(prompts.map(\.text), ["Head east on First Street", "You are off the route.", "In 350 ft, turn left onto East 16th Avenue",
+                                             "Turn left onto East 16th Avenue", "In 650 ft, turn left onto South Claremont Street"])
+    }
+
+    func testAGapInPositionsRejoinsTheRouteFurtherOn() {
+        var guide = TripGuide(itinerary: SyntheticTrip.itinerary)
+        _ = guide.update(position: SyntheticTrip.point(east: 100, north: 0), time: start)
+        // No positions for 400 m (a tunnel), then one right on the route.
+        let after = guide.update(position: SyntheticTrip.point(east: 500, north: 3), time: start).status
+        XCTAssertFalse(after.isOffRoute)
+        XCTAssertEqual(after.distanceToNext ?? 0, 100, accuracy: 3)
+    }
+
+    func testTurnsAFewMetresApartAreAnnouncedTogether() throws {
+        let corners: [(Double, Double)] = [(0, 0), (400, 0), (400, 21), (700, 21)]
+        func at(_ corner: (Double, Double)) -> [String: Any] {
+            let c = SyntheticTrip.point(east: corner.0, north: corner.1)
+            return ["lat": c.lat, "lon": c.lon]
+        }
+        func step(_ direction: String, _ street: String, _ corner: (Double, Double)) -> [String: Any] {
+            at(corner).merging(["relativeDirection": direction, "absoluteDirection": "EAST", "streetName": street, "distance": 100]) { a, _ in a }
+        }
+        let data = try JSONSerialization.data(withJSONObject: [
+            "mode": "BICYCLE", "startTime": 0, "endTime": 600_000, "transitLeg": false,
+            "from": at(corners[0]), "to": at(corners[3]),
+            "legGeometry": ["points": Polyline.encode(SyntheticTrip.path(corners, spacing: 7))],
+            "steps": [step("DEPART", "Delaware Street", corners[0]), step("LEFT", "Concar Drive", corners[1]), step("RIGHT", "path", corners[2])],
+        ] as [String: Any])
+        var guide = TripGuide(itinerary: Itinerary(startTime: 0, endTime: 600_000, duration: 600, legs: [try JSONDecoder().decode(Leg.self, from: data)]))
+        var prompts: [String] = []
+        for position in SyntheticTrip.path(corners, spacing: 7) {
+            prompts += guide.update(position: position, time: start).prompts.map(\.text)
+        }
+        XCTAssertEqual(prompts, [
+            "Head east on Delaware Street",
+            "In 650 ft, turn left onto Concar Drive, then turn right onto the path",
+            "Turn left onto Concar Drive, then turn right onto the path",
+            "You have arrived at your destination",
+        ])
     }
 
     func testWalkingHasNoEarlyAnnouncementAndUnitsFollowTheSetting() {

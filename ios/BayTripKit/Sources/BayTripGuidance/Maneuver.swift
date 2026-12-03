@@ -34,10 +34,17 @@ public enum StepInstruction {
         "track", "footbridge", "underpass", "alley", "ramp", "link", "open area", "platform", "corridor", "crossing",
     ]
 
+    static let parkingLot = "the parking lot"
+
     /// "Sloat Boulevard", or "the path" for ways without a name of their own.
     public static func wayName(_ streetName: String?) -> String? {
         guard let name = streetName?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return nil }
-        return genericNames.contains(name.lowercased()) ? "the \(name.lowercased())" : name
+        switch name.lowercased() {
+        case "parking aisle": return parkingLot
+        case "pathway": return "the path"
+        case let generic where genericNames.contains(generic): return "the \(generic)"
+        default: return name
+        }
     }
 
     public static func side(_ relativeDirection: String?) -> TurnSide {
@@ -53,11 +60,12 @@ public enum StepInstruction {
     /// "Turn left onto Sloat Boulevard", "Head south on the steps", "Bear left onto the path".
     public static func text(_ step: Step) -> String {
         let way = wayName(step.streetName)
-        func onto(_ verb: String) -> String { way.map { "\(verb) onto \($0)" } ?? verb }
+        // One turns into a parking lot and rides through it, not onto it.
+        func onto(_ verb: String) -> String { way.map { "\(verb) \($0 == parkingLot ? "into" : "onto") \($0)" } ?? verb }
         switch step.relativeDirection {
         case "DEPART":
             let heading = step.absoluteDirection.map { " " + $0.lowercased() } ?? ""
-            return "Head\(heading)" + (way.map { " on \($0)" } ?? "")
+            return "Head\(heading)" + (way.map { " \($0 == parkingLot ? "through" : "on") \($0)" } ?? "")
         case "LEFT": return onto("Turn left")
         case "RIGHT": return onto("Turn right")
         case "SLIGHTLY_LEFT": return onto("Bear left")
