@@ -1,0 +1,30 @@
+# One public address for everything. Caddy obtains and renews the HTTPS
+# certificate on its own when SITE_ADDRESS is a domain name whose DNS record
+# points to this server and ports 80 and 443 are reachable.
+{$SITE_ADDRESS} {
+	encode gzip
+
+	# Trip planning API: trip-proxy (fares, leg swap) in front of OpenTripPlanner.
+	# Only the router's API and map layers are public, not its debug pages.
+	@routing path /otp/routers/*
+	handle @routing {
+		reverse_proxy trip-proxy:8080
+	}
+
+	# Geocoder (Pelias).
+	@geocoder path /v1/*
+	handle @geocoder {
+		reverse_proxy api:4000
+	}
+
+	# Background map (Tileserver GL).
+	@tiles path /styles/* /data/* /fonts/*
+	handle @tiles {
+		reverse_proxy tileserver-gl:8080
+	}
+
+	# Everything else is the web UI.
+	handle {
+		reverse_proxy digitransit-ui:8080
+	}
+}

@@ -229,6 +229,36 @@ def is_street_only(itinerary):
     return not any(leg.get("transitLeg") or leg.get("route") or leg.get("trip") for leg in itinerary.get("legs") or [])
 
 
+def leg_place(end):
+    """The place at one end of a leg (`leg["from"]` or `leg["to"]`), for planning from or to it. None if the
+    query did not select its coordinates."""
+    if not isinstance(end, dict) or not isinstance(end.get("lat"), (int, float)) or not isinstance(end.get("lon"), (int, float)):
+        return None
+    stop = end.get("stop") if isinstance(end.get("stop"), dict) else {}
+    return {"name": str(end.get("name") or "Place").replace("::", " "), "lat": float(end["lat"]), "lon": float(end["lon"]),
+            "stop": stop.get("gtfsId")}
+
+
+def is_transit_leg(leg):
+    return bool(leg.get("transitLeg") or leg.get("route") or leg.get("trip"))
+
+
+def street_runs(legs, mode):
+    """(first, last) index pairs of two or more legs in a row that are all street legs in `mode`.
+
+    Stitching the parts of a leg swap leaves such runs behind (bike to a bus stop, bike from it to the next
+    one, bike on to the destination). They are one ride and are planned again as one."""
+    runs, index = [], 0
+    while index < len(legs):
+        end = index
+        while end < len(legs) and not is_transit_leg(legs[end]) and legs[end].get("mode") == mode:
+            end += 1
+        if end - index >= 2:
+            runs.append((index, end - 1))
+        index = max(end, index + 1)
+    return runs
+
+
 def join_itineraries(pieces):
     """Join itineraries that follow each other into one."""
     pieces = [copy.deepcopy(piece) for piece in pieces]
@@ -340,7 +370,9 @@ class Handler(BaseHTTPRequestHandler):
     def swap(self, request, cursor):
         try:
             headers, response = self.stitch(request, decode_swap(cursor))
-        except SwapError as e:
+        except (SwapError, KeyError, TypeError, ValueError) as e:
+            if not isinstance(e, SwapError):
+                e = SwapError(f"Can not use this request for a leg swap: {type(e).__name__} {e}")
             return self.reply(400, {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"},
                               json.dumps({"errors": [{"message": str(e)}]}).encode())
         except (urllib.error.URLError, OSError) as e:
@@ -396,9 +428,38 @@ class Handler(BaseHTTPRequestHandler):
         for alternative in alternatives:
             # `chosen` is in planning order, which is against travel order when planning backwards.
             pieces = [alternative] + list(reversed(chosen)) if arrive_by else chosen + [alternative]
-            joined.append(join_itineraries(pieces))
+            joined.append(self.merge_street_runs(request, join_itineraries(pieces), mode))
         plan["itineraries"] = joined
         return headers, response
+
+    def merge_street_runs(self, request, itinerary, mode):
+        """Plan runs of street legs in the swapped mode again as one ride, and time it like the other street
+        parts: it ends just before the transit leg after it, or starts when the leg before it ends."""
+        legs = itinerary.get("legs") or []
+        for first, last in reversed(street_runs(legs, mode)):
+            start, end = leg_place(legs[first].get("from")), leg_place(legs[last].get("to"))
+            if start is None or end is None or "startTime" not in legs[first] or "endTime" not in legs[last]:
+                continue
+            date, time = date_time(int(legs[first]["startTime"]))
+            _, _, plan = self.plan(request, fromPlace=format_place(start), toPlace=format_place(end),
+                                   modes=[{"mode": mode}], date=date, time=time, arriveBy=False, numItineraries=1)
+            ride = next((i for i in plan["itineraries"] if i.get("legs")), None)
+            if ride is None or end_of(ride) - start_of(ride) > int(legs[last]["endTime"]) - int(legs[first]["startTime"]):
+                continue  # Keep the stitched legs when one ride is not quicker.
+            ride = copy.deepcopy(ride)
+            followed_by_transit = last + 1 < len(legs) and is_transit_leg(legs[last + 1])
+            shift(ride, (int(legs[last]["endTime"]) - end_of(ride)) if followed_by_transit else (int(legs[first]["startTime"]) - start_of(ride)))
+            legs[first:last + 1] = ride["legs"]
+        itinerary["legs"] = legs
+        if legs and "startTime" in legs[0] and "endTime" in legs[-1]:
+            start, end = int(legs[0]["startTime"]), int(legs[-1]["endTime"])
+            if "startTime" in itinerary:
+                itinerary["startTime"] = start
+            if "endTime" in itinerary:
+                itinerary["endTime"] = end
+            if "duration" in itinerary:
+                itinerary["duration"] = (end - start) // 1000
+        return itinerary
 
 
 if __name__ == "__main__":
