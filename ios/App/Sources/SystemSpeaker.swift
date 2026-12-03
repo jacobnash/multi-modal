@@ -1,11 +1,15 @@
 import AVFoundation
 import BayTripNavigation
+import os
 
 /// Speaks navigation prompts with the system voice. Music and podcasts are turned down while a
 /// prompt is spoken and come back afterwards; they are not stopped.
 @MainActor
 final class SystemSpeaker: NSObject, SpeechOutput, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
+    /// Everything that is spoken is also logged, so a replayed ride can be checked from the log:
+    ///   log stream --predicate 'category == "guidance"'
+    private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "BayTrip", category: "guidance")
 
     override init() {
         super.init()
@@ -13,6 +17,7 @@ final class SystemSpeaker: NSObject, SpeechOutput, AVSpeechSynthesizerDelegate {
     }
 
     func speak(_ text: String) {
+        log.info("speak: \(text, privacy: .public)")
         let session = AVAudioSession.sharedInstance()
         // A failure here only means the prompt is not heard; navigation goes on on screen.
         try? session.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])

@@ -237,14 +237,20 @@ final class TripPlannerModelTests: XCTestCase {
     func testOnlyTheLatestSearchIsShown() async throws {
         let backend = FakeBackend()
         backend.delay = .milliseconds(50)
-        backend.queuePlanResponse(try Samples.response("plan-ebike-only.json"))   // answer to the first search
+        // The first search (from "Slow Street") is answered with one itinerary, any other with two.
+        backend.setPlanResponse(try Samples.response("plan-ebike-only.json"), forRequestsContaining: "Slow Street")
         let model = try makeModel(backend)
+        model.origin = .place(TripPlace(name: "Slow Street", coordinate: Samples.sternGrove.coordinate))
         let first = Task { await model.plan() }
-        await Task.yield()
+        // Let the first search get under way, then change the origin and search again while it is out.
+        while backend.requests.isEmpty { await Task.yield() }
+        model.origin = .place(Samples.sternGrove)
         let second = Task { await model.plan() }
         await first.value
         await second.value
+        XCTAssertEqual(backend.planVariables.count, 2)
         XCTAssertEqual(model.state, .loaded)
-        XCTAssertEqual(model.itineraries.count, 2, "the result of the second search (walk + transit sample)")
+        XCTAssertEqual(model.itineraries.count, 2, "the result of the second search")
+        XCTAssertEqual(model.trip?.origin.name, "Stern Grove")
     }
 }

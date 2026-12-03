@@ -55,6 +55,16 @@ struct NavigationScreen: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(.regularMaterial, in: Capsule())
+                } else if navigation.isConnectionAtRisk, navigation.canReplan {
+                    // "You'll miss the 5:45 PM Caltrain" is in the bar below; this is the way out.
+                    Button {
+                        Task { await navigation.replanNow() }
+                    } label: {
+                        Label("Find a new route", systemImage: "arrow.triangle.branch")
+                            .font(.footnote.weight(.semibold))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.orange)
                 } else if let message = navigation.rerouteMessage {
                     Label(message, systemImage: "exclamationmark.triangle")
                         .font(.footnote)
@@ -87,6 +97,10 @@ struct NavigationScreen: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(navigation.arrivalText)
                     .font(.headline)
+                    .foregroundStyle(navigation.isConnectionAtRisk ? Color.orange : Color.primary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityIdentifier("navigation-arrival")
                 Text("To \(navigation.destinationName)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)

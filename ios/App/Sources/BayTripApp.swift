@@ -9,10 +9,13 @@ struct BayTripApp: App {
 
     init() {
         // UI tests start from a clean state: nothing stored, and no location prompt in the way.
-        let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+        // "-withLocation" keeps "Current location" for tests that feed positions to the simulator.
+        let arguments = ProcessInfo.processInfo.arguments
+        let isUITesting = arguments.contains("-uiTesting")
+        let usesLocation = !isUITesting || arguments.contains("-withLocation")
         _model = State(initialValue: TripPlannerModel(
             configuration: .bundled(),
-            location: isUITesting ? nil : DeviceLocation(),
+            location: usesLocation ? DeviceLocation() : nil,
             store: isUITesting ? InMemoryStore() : UserDefaultsStore()))
     }
 

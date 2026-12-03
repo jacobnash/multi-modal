@@ -63,6 +63,8 @@ public final class NavigationModel {
     /// Why the last attempt to find a new route did not work, until the next one does.
     public private(set) var rerouteMessage: String?
     public private(set) var rerouteCount = 0
+    /// When the rider will arrive at their real pace, and whether the next connection will be caught.
+    public private(set) var estimate: ArrivalEstimate?
     /// Why there are no positions (location switched off), set by the app.
     public var locationMessage: String?
     public var isMuted = false {
@@ -82,6 +84,13 @@ public final class NavigationModel {
     @ObservationIgnored private var offRouteSince: Date?
     @ObservationIgnored private var offRouteReadings = 0
     @ObservationIgnored private var lastRerouteAt: Date?
+    @ObservationIgnored private var estimator = ArrivalEstimator()
+    /// The arrival time the rider last heard (the plan's, to begin with), and when.
+    @ObservationIgnored private var spokenArrival: Date
+    @ObservationIgnored private var spokenArrivalAt: Date?
+    @ObservationIgnored private var warnedConnections: Set<Double> = []
+    @ObservationIgnored private var startedAt: Date?
+    @ObservationIgnored private var lastFixTime: Date?
 
     /// - Parameters:
     ///   - replan: finds a route from a position to the trip's destination; `nil` switches rerouting off.
@@ -99,6 +108,7 @@ public final class NavigationModel {
         self.speaker = speaker
         self.rerouteSettings = rerouteSettings
         self.replan = replan
+        self.spokenArrival = itinerary.endDate
         let guide = TripGuide(itinerary: itinerary, destinationName: destinationName, units: units)
         self.guide = guide
         self.destinationName = guide.destinationName
@@ -145,8 +155,12 @@ public final class NavigationModel {
         }
     }
 
-    /// "Arrive 9:18 AM" from the plan.
-    public var arrivalText: String { "Arrive \(Formatting.clockTime(itinerary.endDate))" }
+    /// "Arrive 9:14 AM · 4 min to spare" at the rider's pace; the plan's time before the first position.
+    public var arrivalText: String { estimate?.text ?? "Arrive \(Formatting.clockTime(itinerary.endDate))" }
+
+    /// True when the next vehicle will be missed at this pace; the screen then offers a new route.
+    public var isConnectionAtRisk: Bool { estimate?.isConnectionAtRisk ?? false }
+    public var canReplan: Bool { replan != nil && !isRerouting && isActive && position != nil }
 
     /// The current leg, for the colour of the banner and what the map emphasises.
     public var currentLeg: Leg? {
@@ -160,6 +174,8 @@ public final class NavigationModel {
     public func handle(_ fix: NavigationFix) async {
         guard isActive else { return }
         locationMessage = nil
+        startedAt = startedAt ?? fix.time
+        lastFixTime = fix.time
         position = fix.coordinate
         if let course = fix.course, course >= 0 { self.course = course }
         let result = guide.update(position: fix.coordinate, time: fix.time)
@@ -172,8 +188,10 @@ public final class NavigationModel {
         if guide.hasArrived {
             hasArrived = true
             isActive = false
+            estimate = ArrivalEstimate(arrival: fix.time, connection: nil)
             return
         }
+        updateEstimate(fix, status: result.status)
         await rerouteIfNeeded(fix, status: result.status)
     }
 
@@ -188,10 +206,45 @@ public final class NavigationModel {
         speaker?.speak(text)
     }
 
+    // MARK: Arrival estimate
+
+    /// The arrival time is spoken when it has moved by this much since the rider last heard one ...
+    static let spokenArrivalChange: TimeInterval = 120
+    /// ... and not more often than this.
+    static let spokenArrivalInterval: TimeInterval = 120
+
+    private func updateEstimate(_ fix: NavigationFix, status: GuidanceStatus) {
+        let new = estimator.update(itinerary: itinerary, status: status, legLength: guide.currentLegLength, fix: fix)
+        estimate = new
+        if case .missed(_, let departure) = new.connection {
+            // Said once per connection, as early as it is known.
+            if warnedConnections.insert(departure.timeIntervalSince1970).inserted {
+                say(Speech.speakable("\(new.text). \(replan != nil ? "You can ask for a new route." : "")"))
+                spokenArrivalAt = fix.time
+            }
+            return
+        }
+        let moved = abs(new.arrival.timeIntervalSince(spokenArrival))
+        let quiet = spokenArrivalAt.map { fix.time.timeIntervalSince($0) >= NavigationModel.spokenArrivalInterval } ?? true
+        // The estimate settles as the rider's pace becomes known; nothing is said in the first minutes.
+        let settled = fix.time.timeIntervalSince(startedAt ?? fix.time) >= NavigationModel.spokenArrivalInterval
+        if moved >= NavigationModel.spokenArrivalChange, quiet, settled {
+            spokenArrival = new.arrival
+            spokenArrivalAt = fix.time
+            say(Speech.speakable("Now arriving at \(Formatting.clockTime(new.arrival))."))
+        }
+    }
+
+    /// Asks for a new route from where the rider is, for example after "You'll miss the 5:45 PM Caltrain".
+    public func replanNow() async {
+        guard canReplan, let position else { return }
+        await reroute(from: position, at: lastFixTime ?? Date())
+    }
+
     // MARK: Rerouting
 
     private func rerouteIfNeeded(_ fix: NavigationFix, status: GuidanceStatus) async {
-        guard let replan else { return }
+        guard replan != nil else { return }
         let isReliable = (fix.accuracy ?? 0) <= rerouteSettings.maximumAccuracy
         guard status.phase == .street, status.isOffRoute else {
             offRouteSince = nil
@@ -207,7 +260,12 @@ public final class NavigationModel {
               offRouteReadings >= rerouteSettings.minimumReadings,
               lastRerouteAt.map({ fix.time.timeIntervalSince($0) >= rerouteSettings.minimumInterval }) ?? true
         else { return }
+        await reroute(from: fix.coordinate, at: fix.time)
+    }
 
+    private func reroute(from coordinate: Coordinate, at time: Date) async {
+        guard let replan, !isRerouting else { return }
+        let fix = NavigationFix(coordinate: coordinate, time: time)
         isRerouting = true
         lastRerouteAt = fix.time
         say("Rerouting.")
@@ -227,6 +285,9 @@ public final class NavigationModel {
             guide = TripGuide(itinerary: route, destinationName: destinationName, units: units)
             rerouteCount += 1
             rerouteMessage = nil
+            // The new plan has its own arrival time and connections; the rider's measured pace is kept.
+            spokenArrival = route.endDate
+            estimate = nil
             // Start the new route from the latest position, which also announces its first step.
             let result = guide.update(position: position ?? fix.coordinate, time: fix.time)
             self.status = result.status

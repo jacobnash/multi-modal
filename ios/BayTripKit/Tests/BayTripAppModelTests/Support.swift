@@ -35,6 +35,7 @@ final class FakeBackend: HTTPTransport, @unchecked Sendable {
     private var recorded: [URLRequest] = []
     private var failure: Error?
     private var planResponses: [HTTPResponse] = []
+    private var planResponsesByText: [(text: String, response: HTTPResponse)] = []
     var delay: Duration = .zero
 
     var requests: [URLRequest] {
@@ -53,6 +54,14 @@ final class FakeBackend: HTTPTransport, @unchecked Sendable {
     func queuePlanResponse(_ response: HTTPResponse) {
         lock.lock()
         planResponses.append(response)
+        lock.unlock()
+    }
+
+    /// The answer to plan requests whose body contains a text (for example the name of a place),
+    /// whatever order the requests arrive in.
+    func setPlanResponse(_ response: HTTPResponse, forRequestsContaining text: String) {
+        lock.lock()
+        planResponsesByText.append((text, response))
         lock.unlock()
     }
 
@@ -81,7 +90,12 @@ final class FakeBackend: HTTPTransport, @unchecked Sendable {
         recorded.append(request)
         let body = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
         let isPlainPlan = body.contains("query Plan(") && !body.contains("legswap:")
-        let queued = isPlainPlan && !planResponses.isEmpty ? planResponses.removeFirst() : nil
+        var queued: HTTPResponse?
+        if isPlainPlan, let match = planResponsesByText.first(where: { body.contains($0.text) }) {
+            queued = match.response
+        } else if isPlainPlan, !planResponses.isEmpty {
+            queued = planResponses.removeFirst()
+        }
         return (failure, queued)
     }
 

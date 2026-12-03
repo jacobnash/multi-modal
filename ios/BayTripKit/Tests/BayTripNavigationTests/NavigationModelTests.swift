@@ -76,10 +76,13 @@ final class NavigationModelTests: XCTestCase {
         XCTAssertFalse(model.isActive)
         XCTAssertEqual(model.headline, "You have arrived at the office")
         XCTAssertEqual(model.symbolName, "flag.checkered")
-        XCTAssertEqual(speaker.spoken.count, 10)
-        XCTAssertEqual(speaker.spoken.last, "You have arrived at the office")
-        XCTAssertEqual(speaker.spoken[4], "Get off at the next stop: North Landing")
-        XCTAssertEqual(Set(speaker.spoken).count, 10, "nothing is said twice")
+        // The made-up bus runs ahead of its timetable, so a new arrival time may be said as well.
+        let directions = speaker.spoken.filter { !$0.hasPrefix("Now arriving at") }
+        XCTAssertEqual(directions.count, 10)
+        XCTAssertEqual(directions.last, "You have arrived at the office")
+        XCTAssertEqual(directions[4], "Get off at the next stop: North Landing")
+        XCTAssertEqual(Set(directions).count, 10, "nothing is said twice")
+        XCTAssertLessThanOrEqual(speaker.spoken.count - directions.count, 2)
         XCTAssertEqual(model.rerouteCount, 0)
     }
 
@@ -200,6 +203,66 @@ final class NavigationModelTests: XCTestCase {
 
         model.locationMessage = "Location access is switched off."
         XCTAssertEqual(NavigationModel(itinerary: SyntheticTrip.itinerary).headline, "Finding your position…")
+    }
+
+    func testArrivalIsShownLiveAndSpokenOnlyWhenItMoves() async throws {
+        // A bike-only trip planned at 3.3 m/s: 3000 m in 900 s.
+        let trip = SyntheticTrip.itinerary
+        let data = try JSONSerialization.data(withJSONObject: [
+            "mode": "BICYCLE", "startTime": trip.startTime, "endTime": trip.startTime + 900_000, "duration": 900, "distance": 3000,
+            "transitLeg": false,
+            "from": ["lat": SyntheticTrip.origin.lat, "lon": SyntheticTrip.origin.lon, "name": "Home"],
+            "to": ["lat": SyntheticTrip.point(east: 3000, north: 0).lat, "lon": SyntheticTrip.point(east: 3000, north: 0).lon, "name": "Central Park"],
+            "legGeometry": ["points": Polyline.encode(SyntheticTrip.path([(0, 0), (3000, 0)]))],
+        ] as [String: Any])
+        let itinerary = Itinerary(startTime: trip.startTime, endTime: trip.startTime + 900_000, duration: 900,
+                                  legs: [try JSONDecoder().decode(Leg.self, from: data)])
+        let speaker = RecordingSpeaker()
+        let model = NavigationModel(itinerary: itinerary, speaker: speaker)
+        XCTAssertEqual(model.arrivalText, "Arrive 8:45 AM", "the plan, before any position")
+        model.start()
+
+        // The rider does 7.4 m/s. The estimate moves earlier as their pace becomes known.
+        await ride(model, [(0, 0), (2200, 0)], speed: 7.4)
+        let estimate = try XCTUnwrap(model.estimate)
+        XCTAssertNil(estimate.connection)
+        XCTAssertLessThan(estimate.arrival.timeIntervalSince(SyntheticTrip.start), 500, "about 6.8 minutes at this pace, not 15")
+        XCTAssertGreaterThan(estimate.arrival.timeIntervalSince(SyntheticTrip.start), 380)
+        XCTAssertTrue(model.arrivalText.hasPrefix("Arrive 8:3"), model.arrivalText)
+        XCTAssertFalse(model.isConnectionAtRisk)
+
+        let arrivals = speaker.spoken.filter { $0.hasPrefix("Now arriving at") }
+        XCTAssertGreaterThanOrEqual(arrivals.count, 1, "the change of several minutes is said")
+        XCTAssertLessThanOrEqual(arrivals.count, 2, "but not every time the estimate moves a little")
+    }
+
+    func testMissedConnectionIsSaidOnceAndANewRouteCanBeAskedFor() async throws {
+        let speaker = RecordingSpeaker()
+        var requests = 0
+        let model = NavigationModel(itinerary: SyntheticTrip.itinerary, speaker: speaker) { _, _ in
+            requests += 1
+            return SyntheticTrip.itinerary
+        }
+        model.start()
+        await ride(model, [(0, 0), (400, 0)], speed: 10.0 / 3)
+        XCTAssertFalse(model.isConnectionAtRisk)
+        XCTAssertTrue(model.arrivalText.contains("min to spare"), model.arrivalText)
+
+        // Seven minutes fixing a flat: the ferry can no longer be reached.
+        for _ in 0..<420 {
+            await model.handle(NavigationFix(coordinate: SyntheticTrip.point(east: 400, north: 0), time: time, speed: 0, accuracy: 8))
+            time += 1
+        }
+        XCTAssertTrue(model.isConnectionAtRisk)
+        XCTAssertEqual(model.arrivalText, "You'll miss the 8:40 AM LF ferry")
+        XCTAssertEqual(speaker.spoken.filter { $0.hasPrefix("You'll miss") }, ["You'll miss the 8:40 AM LF ferry. You can ask for a new route."])
+        XCTAssertEqual(requests, 0, "the rider decides")
+
+        XCTAssertTrue(model.canReplan)
+        await model.replanNow()
+        XCTAssertEqual(requests, 1)
+        XCTAssertEqual(model.rerouteCount, 1)
+        XCTAssertTrue(speaker.spoken.contains("Rerouting."))
     }
 
     func testNoRouteFoundKeepsTheOldOne() async {
