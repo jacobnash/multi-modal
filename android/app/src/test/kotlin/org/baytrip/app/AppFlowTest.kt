@@ -7,7 +7,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -149,7 +149,7 @@ class AppFlowTest {
         compose.onAllNodesWithText("Bike to here").assertCountEquals(0)
         compose.onNodeWithText("Bike this part instead").performClick()
         // That re-planned; go back to the original and open the trip again.
-        compose.onNodeWithText("Back to original").performClick()
+        compose.onNodeWithText("Back to original").performScrollTo().performClick()
         compose.onNodeWithTag("itinerary-0").performClick()
 
         // A bus leg in the middle: all five.
@@ -195,7 +195,7 @@ class AppFlowTest {
         compose.onNodeWithTag("legSwapBanner").assertExists()
         compose.onNodeWithText("Drive to Millbrae Caltrain Station Southbound").assertExists()
 
-        compose.onNodeWithText("Back to original").performClick()
+        compose.onNodeWithText("Back to original").performScrollTo().performClick()
         compose.onAllNodesWithTag("legSwapBanner").assertCountEquals(0)
         compose.onNodeWithText("1 h 29 min").assertIsDisplayed()
         assertEquals(2, backend.planVariables.size) // no new request
@@ -315,14 +315,14 @@ class AppFlowTest {
         compose.onNodeWithTag("backend-trip").assertTextContains("http://10.0.2.2:8085")
         compose.onNodeWithTag("backend-trip").performTextReplacement("http://example.com:8085")
         compose.onNodeWithText("Use https:// for servers that are not on your local network.").assertExists()
-        compose.onNodeWithTag("backend-save").assertIsNotEnabled()
+        compose.onNodeWithTag("backend-save").performScrollTo().assertIsNotEnabled()
 
         compose.onNodeWithTag("backend-trip").performTextReplacement("http://192.168.1.20:8085")
-        compose.onNodeWithTag("backend-save").assertIsEnabled().performClick()
+        compose.onNodeWithTag("backend-save").performScrollTo().assertIsEnabled().performClick()
         compose.onNodeWithTag("backend-saved").assertExists()
         assertEquals("http://192.168.1.20:8085", container.settings.backendConfig.tripPlanningBaseUrl)
 
-        compose.onNodeWithTag("backend-defaults").performClick()
+        compose.onNodeWithTag("backend-defaults").performScrollTo().performClick()
         compose.onNodeWithTag("backend-trip").assertTextContains("http://10.0.2.2:8085")
     }
 
