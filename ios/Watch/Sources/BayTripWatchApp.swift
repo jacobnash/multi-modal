@@ -43,6 +43,7 @@ final class WatchNavigationModel: NSObject, WCSessionDelegate {
     private(set) var isPhoneReachable = false
 
     @ObservationIgnored private let haptics: TurnHaptics
+    @ObservationIgnored private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "BayTripWatch", category: "guidance")
     @ObservationIgnored private var playing: Task<Void, Never>?
     @ObservationIgnored private var lastPromptID: String?
 
@@ -51,7 +52,7 @@ final class WatchNavigationModel: NSObject, WCSessionDelegate {
         //   log stream --predicate 'category == "guidance"'
         let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "BayTripWatch", category: "guidance")
         haptics = TurnHaptics(player: WatchHapticPlayer()) { haptic, promptID in
-            log.info("\(TurnHaptics.logLine(haptic, promptID: promptID), privacy: .public)")
+            log.notice("\(TurnHaptics.logLine(haptic, promptID: promptID), privacy: .public)")
         }
         super.init()
         if WCSession.isSupported() {
@@ -75,7 +76,10 @@ final class WatchNavigationModel: NSObject, WCSessionDelegate {
     }
 
     private func receive(_ data: Data) {
-        guard let new = try? WatchUpdate(data: data) else { return }
+        guard let new = try? WatchUpdate(data: data) else {
+            log.error("watch app: an update could not be read (\(data.count) bytes)")
+            return
+        }
         update = new
         // The same announcement can arrive twice (as a message and as the stored state); it taps once.
         guard let haptic = new.haptic, new.promptID != lastPromptID || new.promptID == nil else { return }
@@ -89,7 +93,9 @@ final class WatchNavigationModel: NSObject, WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let reachable = session.isReachable
         let stored = session.receivedApplicationContext["update"] as? Data
+        let line = "watch app: activation=\(activationState.rawValue) companionInstalled=\(session.isCompanionAppInstalled) reachable=\(reachable) storedUpdate=\(stored != nil) error=\(error?.localizedDescription ?? "none")"
         Task { @MainActor in
+            self.log.notice("\(line, privacy: .public)")
             self.isPhoneReachable = reachable
             if let stored { self.receive(stored) }
         }

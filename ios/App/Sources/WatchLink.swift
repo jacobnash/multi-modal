@@ -37,10 +37,14 @@ final class WatchLink: NSObject, WCSessionDelegate {
     }
 
     private func deliver(_ update: WatchUpdate) {
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated, let data = try? update.encoded() else { return }
+        guard WCSession.isSupported(), let data = try? update.encoded() else { return }
         let session = WCSession.default
+        guard session.activationState == .activated else {
+            log.notice("watch link: not sent, activation=\(session.activationState.rawValue)")
+            return
+        }
         if let haptic = update.haptic {
-            log.info("watch: \(TurnHaptics.logLine(haptic, promptID: update.promptID), privacy: .public) reachable=\(session.isReachable)")
+            log.notice("watch: \(TurnHaptics.logLine(haptic, promptID: update.promptID), privacy: .public) reachable=\(session.isReachable)")
         }
         if session.isReachable {
             // Straight away while the watch app is in front.
@@ -49,12 +53,24 @@ final class WatchLink: NSObject, WCSessionDelegate {
             }
         }
         // And as the stored state, which the watch app picks up when it next comes to the front.
-        try? session.updateApplicationContext(["update": data])
+        do {
+            try session.updateApplicationContext(["update": data])
+        } catch {
+            log.error("watch context failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     // MARK: WCSessionDelegate
 
-    nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        let line = "watch link: activation=\(activationState.rawValue) paired=\(session.isPaired) watchAppInstalled=\(session.isWatchAppInstalled) reachable=\(session.isReachable) error=\(error?.localizedDescription ?? "none")"
+        Task { @MainActor in self.log.notice("\(line, privacy: .public)") }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        let line = "watch link: reachable=\(session.isReachable)"
+        Task { @MainActor in self.log.notice("\(line, privacy: .public)") }
+    }
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
 
     nonisolated func sessionDidDeactivate(_ session: WCSession) {

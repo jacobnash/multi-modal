@@ -125,7 +125,7 @@ To try it in the simulator, feed positions with `xcrun simctl location <device> 
 
 The patterns, the message format and which announcement gets which taps are in the package (`BayTripWearables`) and tested there, including a whole trip from first step to arrival. Every pattern is logged under the category `guidance` on the watch (`haptic left prompt=leg0-m1-approach`) and when it is sent from the phone, because a simulated watch can not buzz.
 
-**Not compiled and never run:** `Watch/Sources/BayTripWatchApp.swift`, `App/Sources/WatchLink.swift` and the watch target in `project.yml`. There is no real watch to test on, so how the taps feel is unknown. The watch app is not embedded in the iPhone app yet (see the comment in `project.yml`). Taps arrive straight away only while the watch app is in front; when it is not, the update waits until it is opened. Staying live with the wrist down needs a workout or navigation session on the watch, which is not built.
+Both apps build (Xcode 27.2, watchOS 27.2 simulator), and on a replayed ride the phone chose the right taps for every turn. **The link itself has not worked yet:** with the watch app installed separately the phone never saw it as reachable, which is why it is now embedded. There is no real watch to test on, so how the taps feel is unknown. The watch app is embedded in the iPhone app; installed on its own it is not linked to it and never becomes reachable. Taps arrive straight away only while the watch app is in front; when it is not, the update waits until it is opened. Staying live with the wrist down needs a workout or navigation session on the watch, which is not built.
 
 Not built yet: a Live Activity for the lock screen and Dynamic Island.
 

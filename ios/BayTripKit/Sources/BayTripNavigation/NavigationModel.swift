@@ -285,13 +285,18 @@ public final class NavigationModel {
             guide = TripGuide(itinerary: route, destinationName: destinationName, units: units)
             rerouteCount += 1
             rerouteMessage = nil
-            // The new plan has its own arrival time and connections; the rider's measured pace is kept.
-            spokenArrival = route.endDate
-            estimate = nil
+            // The new plan has its own connections; the rider's measured pace is kept.
+            warnedConnections = []
             // Start the new route from the latest position, which also announces its first step.
             let result = guide.update(position: position ?? fix.coordinate, time: fix.time)
             self.status = result.status
             result.prompts.filter { $0.kind != .offRoute }.forEach(announce)
+            // The arrival for the new route at the rider's pace, straight away: showing the new plan's own
+            // time first would make the arrival jump for a moment. It is not announced; "Rerouting." was.
+            let fresh = estimator.update(itinerary: route, status: result.status, legLength: guide.currentLegLength,
+                                         fix: NavigationFix(coordinate: position ?? fix.coordinate, time: lastFixTime ?? fix.time))
+            estimate = fresh
+            spokenArrival = fresh.arrival
         } catch {
             if error is CancellationError { return }
             rerouteMessage = "Could not get a new route. Head back to the route shown."

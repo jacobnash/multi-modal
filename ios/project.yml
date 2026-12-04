@@ -41,6 +41,8 @@ targets:
         product: BayTripNavigation
       - package: BayTripKit
         product: BayTripWearables
+      # Embeds the watch app, which is what makes it this app's companion for WatchConnectivity.
+      - target: BayTripWatch
     info:
       path: App/Info.plist
       properties:
@@ -97,10 +99,10 @@ targets:
 
   # The Apple Watch companion: shows the next turn and taps the wrist. Builds on its own:
   #   xcodebuild -scheme BayTripWatch -sdk watchsimulator build
-  # It is not embedded in the iPhone app yet, so the phone build does not depend on it. For a paired
-  # simulator install both apps (simctl install). For a real watch or TestFlight add
-  # "- target: BayTripWatch" to the BayTrip target's dependencies, and keep the three bundle
-  # identifiers in step: the watch app's must start with the phone app's.
+  # It is embedded in the iPhone app (see the BayTrip target's dependencies); installed on its own it
+  # is not linked to the phone app and WatchConnectivity never becomes reachable. Keep the bundle
+  # identifiers in step: the watch app's must start with the phone app's, and
+  # WKCompanionAppBundleIdentifier must be the phone app's.
   BayTripWatch:
     type: application
     platform: watchOS

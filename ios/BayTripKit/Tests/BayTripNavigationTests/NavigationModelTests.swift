@@ -125,6 +125,7 @@ final class NavigationModelTests: XCTestCase {
         XCTAssertTrue(speaker.spoken.contains("Rerouting."))
         XCTAssertFalse(speaker.spoken.contains("You are off the route."))
         XCTAssertEqual(model.itinerary.legs.count, 4, "the rest of the trip is kept")
+        XCTAssertNotNil(model.estimate, "the arrival for the new route is there at once, without falling back to the plan's time")
 
         // Follows the new route: its own turn, then the ferry as before.
         await ride(model, [(305, -150), (600, -150), (600, 400)])

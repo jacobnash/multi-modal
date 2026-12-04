@@ -17,7 +17,7 @@ final class SystemSpeaker: NSObject, SpeechOutput, AVSpeechSynthesizerDelegate {
     }
 
     func speak(_ text: String) {
-        log.info("speak: \(text, privacy: .public)")
+        log.notice("speak: \(text, privacy: .public)")
         let session = AVAudioSession.sharedInstance()
         // A failure here only means the prompt is not heard; navigation goes on on screen.
         try? session.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
