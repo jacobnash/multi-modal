@@ -39,6 +39,8 @@ targets:
         product: BayTripVoice
       - package: BayTripKit
         product: BayTripNavigation
+      - package: BayTripKit
+        product: BayTripWearables
     info:
       path: App/Info.plist
       properties:
@@ -93,6 +95,40 @@ targets:
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/BayTrip.app/BayTrip
         BUNDLE_LOADER: $(TEST_HOST)
 
+  # The Apple Watch companion: shows the next turn and taps the wrist. Builds on its own:
+  #   xcodebuild -scheme BayTripWatch -sdk watchsimulator build
+  # It is not embedded in the iPhone app yet, so the phone build does not depend on it. For a paired
+  # simulator install both apps (simctl install). For a real watch or TestFlight add
+  # "- target: BayTripWatch" to the BayTrip target's dependencies, and keep the three bundle
+  # identifiers in step: the watch app's must start with the phone app's.
+  BayTripWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: Watch
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: BayTripKit
+        product: BayTripGuidance
+      - package: BayTripKit
+        product: BayTripWearables
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: Bay Trip
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: org.baytrip.app
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.baytrip.app.watchkitapp
+        PRODUCT_NAME: BayTripWatch
+        TARGETED_DEVICE_FAMILY: "4"
+        GENERATE_INFOPLIST_FILE: NO
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic
+
   # Drives the app in the simulator. Needs a backend on localhost; the mock is enough:
   #   python3 tools/mock_backend.py
   BayTripUITests:
@@ -125,8 +161,16 @@ schemes:
         - package: BayTripKit/BayTripAppModelTests
         - package: BayTripKit/BayTripGuidanceTests
         - package: BayTripKit/BayTripNavigationTests
+        - package: BayTripKit/BayTripWearablesTests
     archive:
       config: Release
+
+  BayTripWatch:
+    build:
+      targets:
+        BayTripWatch: all
+    run:
+      config: Debug
 
   # Separate from the unit tests because it needs a running backend.
   BayTripUITests:

@@ -111,7 +111,23 @@ Every spoken prompt is also logged under the category `guidance` (`log stream --
 
 To try it in the simulator, feed positions with `xcrun simctl location <device> start ...` or a GPX file, after `xcrun simctl privacy <device> grant location <bundle id>`.
 
-Not built yet: a Live Activity for the lock screen and Dynamic Island, and the Apple Watch companion with turn taps.
+### Apple Watch companion
+
+`Watch/` is a watchOS app (scheme `BayTripWatch`) that shows the next-turn arrow, the distance, the instruction and the arrival, and taps the wrist for every announcement. The phone does all the work and sends small updates over WatchConnectivity (`App/Sources/WatchLink.swift`).
+
+| Announcement | Taps |
+|---|---|
+| Left turn (ahead and at the turn) | three quick pairs |
+| Right turn | a steady run of six |
+| Straight on / set off | one strong tap |
+| Board, "your stop is next", off the route | two strong taps |
+| Arrived | the success tap |
+
+The patterns, the message format and which announcement gets which taps are in the package (`BayTripWearables`) and tested there, including a whole trip from first step to arrival. Every pattern is logged under the category `guidance` on the watch (`haptic left prompt=leg0-m1-approach`) and when it is sent from the phone, because a simulated watch can not buzz.
+
+**Not compiled and never run:** `Watch/Sources/BayTripWatchApp.swift`, `App/Sources/WatchLink.swift` and the watch target in `project.yml`. There is no real watch to test on, so how the taps feel is unknown. The watch app is not embedded in the iPhone app yet (see the comment in `project.yml`). Taps arrive straight away only while the watch app is in front; when it is not, the update waits until it is opened. Staying live with the wrist down needs a workout or navigation session on the watch, which is not built.
+
+Not built yet: a Live Activity for the lock screen and Dynamic Island.
 
 ## What the app does
 

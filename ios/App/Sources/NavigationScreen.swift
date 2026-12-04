@@ -12,6 +12,7 @@ struct NavigationScreen: View {
     @State private var navigation: NavigationModel
     @State private var location = DeviceLocation()
     @State private var speaker: SystemSpeaker
+    @State private var watch = WatchLink()
     @State private var camera: MapCameraPosition = .userLocation(followsHeading: true, fallback: .automatic)
 
     init(itinerary: Itinerary, planner: TripPlannerModel) {
@@ -80,6 +81,10 @@ struct NavigationScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear(perform: begin)
         .onDisappear(perform: end)
+        // Keep the watch showing what this screen shows.
+        .onChange(of: navigation.headline) { watch.send(navigation) }
+        .onChange(of: navigation.detail) { watch.send(navigation) }
+        .onChange(of: navigation.arrivalText) { watch.send(navigation) }
     }
 
     private func bottomBar(isMuted: Binding<Bool>) -> some View {
@@ -122,6 +127,8 @@ struct NavigationScreen: View {
 
     private func begin() {
         navigation.start()
+        // Every announcement also goes to the watch, which taps the wrist for it.
+        navigation.onPrompt = { prompt in watch.send(navigation, prompt: prompt) }
         // The screen stays on while navigating; the phone is on the handlebars.
         UIApplication.shared.isIdleTimerDisabled = true
         location.startUpdates(
@@ -137,6 +144,8 @@ struct NavigationScreen: View {
     private func end() {
         location.stopUpdates()
         navigation.stop()
+        navigation.onPrompt = nil
+        watch.sendEnded()
         UIApplication.shared.isIdleTimerDisabled = false
     }
 
