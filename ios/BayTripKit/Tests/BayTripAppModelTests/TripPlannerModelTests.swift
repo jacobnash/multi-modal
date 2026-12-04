@@ -17,9 +17,10 @@ final class TripPlannerModelTests: XCTestCase {
 
     func testBundledConfiguration() async throws {
         let configuration = try AppConfiguration(configPlist: try Samples.appResource("Config.plist"), operatorsJSON: try Samples.appResource("operators.json"))
-        XCTAssertEqual(configuration.defaultEndpoints, .localStack)
-        XCTAssertEqual(configuration.defaultEndpoints.tripPlanningBaseURL, "http://localhost:8085")
-        XCTAssertEqual(configuration.defaultEndpoints.geocoderBaseURL, "http://localhost:4000")
+        // One address for both services; the app adds the paths the server routes on.
+        XCTAssertEqual(configuration.defaultEndpoints, .hosted)
+        XCTAssertEqual(try configuration.defaultEndpoints.graphQLURL().absoluteString, "https://trip.nash.engineering/otp/routers/default/index/graphql")
+        XCTAssertEqual(try configuration.defaultEndpoints.geocoderURL().absoluteString, "https://trip.nash.engineering/v1")
         XCTAssertEqual(configuration.operators.count, 12)
         XCTAssertEqual(configuration.operators.map(\.name).prefix(3), ["BART", "Caltrain", "Muni"])
         XCTAssertEqual(configuration.bounds, .bayArea)
@@ -42,7 +43,7 @@ final class TripPlannerModelTests: XCTestCase {
         XCTAssertEqual(model.trip?.time, .leaveAt(Samples.sampleTime), "leave now is fixed to the moment of the search")
 
         let sent = try XCTUnwrap(backend.planVariables.first)
-        XCTAssertEqual(backend.requests.first?.url?.absoluteString, "http://localhost:8085/otp/routers/default/index/graphql")
+        XCTAssertEqual(backend.requests.first?.url?.absoluteString, "https://trip.nash.engineering/otp/routers/default/index/graphql")
         XCTAssertEqual(sent.fromPlace, "Stern Grove::37.7362,-122.4788")
         XCTAssertEqual([sent.date, sent.time], ["2026-12-03", "08:30:00"])
         XCTAssertFalse(sent.arriveBy)
@@ -214,17 +215,38 @@ final class TripPlannerModelTests: XCTestCase {
         model.settings.ownBike = true
         model.settings.selectBikeType(.ebike)
         model.settings.units = .metric
-        model.endpoints.tripPlanningBaseURL = "https://trips.example.org"
+        // Pointing the simulator at a stack on the same Mac.
+        model.endpoints = .localStack
         XCTAssertFalse(model.usesDefaultEndpoints)
 
         let restarted = try makeModel(FakeBackend(), store: store)
         XCTAssertEqual(restarted.settings, model.settings)
         XCTAssertEqual(restarted.settings.bikeSpeed, 6.94)
-        XCTAssertEqual(try restarted.makePlanner().endpoint.absoluteString, "https://trips.example.org/otp/routers/default/index/graphql")
+        XCTAssertEqual(try restarted.makePlanner().endpoint.absoluteString, "http://localhost:8085/otp/routers/default/index/graphql")
         XCTAssertEqual(try restarted.makeGeocoder().baseURL.absoluteString, "http://localhost:4000/v1")
 
         restarted.resetEndpoints()
-        XCTAssertEqual(try makeModel(FakeBackend(), store: store).endpoints, .localStack)
+        XCTAssertEqual(try makeModel(FakeBackend(), store: store).endpoints, .hosted)
+    }
+
+    func testASavedAddressWinsOverTheDefaultUntilReset() async throws {
+        // A phone that was pointed at a temporary address keeps it when the app's default changes.
+        let store = InMemoryStore()
+        let tunnel = ServiceEndpoints(tripPlanningBaseURL: "https://tunnel.example.net:10000/trip", geocoderBaseURL: "https://tunnel.example.net:10000/geo")
+        let old = TripPlannerModel(configuration: AppConfiguration(defaultEndpoints: .localStack), transport: FakeBackend(), store: store)
+        old.endpoints = tunnel
+
+        let updated = try makeModel(FakeBackend(), store: store)
+        XCTAssertEqual(updated.endpoints, tunnel, "the saved address is used, not the new default")
+        XCTAssertFalse(updated.usesDefaultEndpoints)
+        updated.resetEndpoints()
+        XCTAssertEqual(updated.endpoints, .hosted)
+        XCTAssertNil(store.data(forKey: "serviceEndpoints"), "nothing is stored for the default")
+
+        // Without a stored address the default is followed, also when it changes with a later version.
+        let later = TripPlannerModel(configuration: AppConfiguration(defaultEndpoints: tunnel), transport: FakeBackend(), store: store)
+        XCTAssertEqual(later.endpoints, tunnel)
+        XCTAssertTrue(later.usesDefaultEndpoints)
     }
 
     func testInvalidServerAddressIsReported() async throws {

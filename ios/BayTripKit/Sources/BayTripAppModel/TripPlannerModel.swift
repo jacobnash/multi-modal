@@ -40,7 +40,16 @@ public final class TripPlannerModel {
     }
 
     public var endpoints: ServiceEndpoints {
-        didSet { if endpoints != oldValue { save(endpoints, key: TripPlannerModel.endpointsKey) } }
+        didSet {
+            guard endpoints != oldValue else { return }
+            if endpoints == configuration.defaultEndpoints {
+                // Nothing is stored for the default, so a later version of the app with another
+                // default is followed instead of staying on the old one.
+                store.set(nil, forKey: TripPlannerModel.endpointsKey)
+            } else {
+                save(endpoints, key: TripPlannerModel.endpointsKey)
+            }
+        }
     }
 
     // MARK: Results

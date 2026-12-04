@@ -45,22 +45,23 @@ open BayTrip.xcodeproj
 
 Choose the `BayTrip` scheme and an iPhone simulator, then Run. Run `xcodegen` again whenever `project.yml` changes or files are added or removed.
 
-### Against a backend on the same Mac
+### Which backend the app talks to
 
-Start the stack as described in the [root README](../README.md) (`make start`, then `make smoke-test`). The app's defaults are
+The default is the project's own server, set in `App/Resources/Config.plist`:
 
-| Service | Default | Served by |
+| Service | Default | The app adds |
 |---|---|---|
-| Trip planning | `http://localhost:8085` | trip-proxy (`/otp/routers/default/index/graphql` is added by the app) |
-| Geocoder | `http://localhost:4000` | Pelias (`/v1` is added by the app) |
+| Trip planning | `https://trip.nash.engineering` | `/otp/routers/default/index/graphql` |
+| Geocoder | `https://trip.nash.engineering` | `/v1` |
 
-The simulator shares the Mac's network, so `localhost` just works. Plain HTTP is allowed for local addresses only (`NSAllowsLocalNetworking` in the generated Info.plist).
+The server routes those two paths to the trip-proxy and the geocoder (see [docs/DEPLOY.md](../docs/DEPLOY.md)).
 
-A real iPhone is a different machine: `localhost` is the phone itself, and `docker-compose.yml` publishes the ports on `127.0.0.1` only, so the stack is not reachable from the phone as it is. Use a hosted backend for a real device.
+To use another backend: gear icon → Settings → enter the addresses → "Test connection" → Save.
 
-### Against a hosted backend
-
-In the app: gear icon → Settings → enter the two `https://` base addresses → "Test connection" → Save. To change the defaults that ship with the app, edit `App/Resources/Config.plist`.
+- **A stack on the same Mac as the simulator** (`make start`, or `python3 ios/tools/mock_backend.py`): tap "Use a stack on this Mac", which fills in `http://localhost:8085` and `http://localhost:4000`. Plain HTTP is allowed for local addresses only (`NSAllowsLocalNetworking`).
+- **A real iPhone** can not reach `localhost` on the Mac; it needs a server on the internet with an `https://` address.
+- **A saved address wins over the default.** A phone that was pointed somewhere else keeps that address, also after an update of the app with a new default, until "Reset to defaults" is tapped. Nothing is stored while the default is in use.
+- The UI tests (`-uiTesting`) always use the stack on the same Mac, never the public server.
 
 ### In the simulator
 
@@ -160,7 +161,7 @@ Not verified yet:
 
 1. **The real backend.** Everything above used the mock, which answers with the same sample trips whatever is asked (so the map shows the sample trip from Stern Grove to San Mateo even when other places were searched). Run `ios/scripts/e2e.sh` against the real stack first, then the app.
 2. **Use on a ride.** "Current location" with the permission prompt, behaviour in the background, and how the layout reads outdoors, with Dynamic Type and in dark mode, have not been tried by a person.
-3. **Distribution.** `project.yml` still has the placeholder bundle identifier `org.baytrip.app` and no team, and the asset catalog has an empty `AppIcon` slot. A TestFlight upload needs all three, plus `Config.plist` pointing at a hosted backend over HTTPS.
+3. **Distribution.** `project.yml` still has the placeholder bundle identifier `org.baytrip.app` and no team, and the asset catalog has an empty `AppIcon` slot. A TestFlight upload needs all three, and the server at `https://trip.nash.engineering` (the default in `Config.plist`) has to be live.
 4. **The three extra plan variables** (`walkSpeed`, `walkReluctance`, `wheelchair`) are only sent when the rider sets them and have never met the real router.
 
 ## Design notes

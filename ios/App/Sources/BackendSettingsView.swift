@@ -44,7 +44,7 @@ struct BackendSettingsView: View {
                     Text("Server addresses")
                 } footer: {
                     Text(isValid
-                        ? "The simulator reaches a stack started with \"make start\" on the same Mac at http://localhost:8085 and http://localhost:4000. A hosted backend needs https:// addresses."
+                        ? "The default is \(model.configuration.defaultEndpoints.tripPlanningBaseURL) for both. An address saved here is used until you reset it. A server on the internet needs an https:// address."
                         : "Each address must start with http:// or https:// and name a host.")
                 }
 
@@ -74,6 +74,14 @@ struct BackendSettingsView: View {
                         check = .none
                     }
                     .disabled(edited == model.configuration.defaultEndpoints)
+                    Button("Use a stack on this Mac") {
+                        tripPlanning = ServiceEndpoints.localStack.tripPlanningBaseURL
+                        geocoder = ServiceEndpoints.localStack.geocoderBaseURL
+                        check = .none
+                    }
+                    .disabled(edited == .localStack)
+                } footer: {
+                    Text("\"Use a stack on this Mac\" is for the simulator: http://localhost:8085 and http://localhost:4000, where \"make start\" or the mock backend serve.")
                 }
             }
             .navigationTitle("Settings")

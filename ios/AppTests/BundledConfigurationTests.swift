@@ -8,7 +8,7 @@ import XCTest
 final class BundledConfigurationTests: XCTestCase {
     func testConfigAndOperatorListAreInTheAppBundle() {
         let configuration = AppConfiguration.bundled(in: .main)
-        XCTAssertEqual(configuration.defaultEndpoints, .localStack)
+        XCTAssertEqual(configuration.defaultEndpoints, .hosted)
         XCTAssertEqual(configuration.operators.count, 12)
         XCTAssertEqual(configuration.operators.first?.name, "BART")
     }

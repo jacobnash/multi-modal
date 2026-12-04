@@ -13,8 +13,13 @@ struct BayTripApp: App {
         let arguments = ProcessInfo.processInfo.arguments
         let isUITesting = arguments.contains("-uiTesting")
         let usesLocation = !isUITesting || arguments.contains("-withLocation")
+        var configuration = AppConfiguration.bundled()
+        if isUITesting {
+            // UI tests run against a backend on the same Mac (the mock or a local stack), never the public server.
+            configuration.defaultEndpoints = .localStack
+        }
         _model = State(initialValue: TripPlannerModel(
-            configuration: .bundled(),
+            configuration: configuration,
             location: usesLocation ? DeviceLocation() : nil,
             store: isUITesting ? InMemoryStore() : UserDefaultsStore()))
     }

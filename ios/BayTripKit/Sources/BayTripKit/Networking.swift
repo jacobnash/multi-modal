@@ -110,6 +110,9 @@ public struct ServiceEndpoints: Codable, Equatable, Sendable {
         self.geocoderBaseURL = geocoderBaseURL
     }
 
+    /// The project's own server: trip planning and the geocoder behind one address (docs/DEPLOY.md).
+    public static let hosted = ServiceEndpoints(tripPlanningBaseURL: "https://trip.nash.engineering", geocoderBaseURL: "https://trip.nash.engineering")
+
     /// A stack started with `make start` on the same Mac, as seen from the simulator.
     public static let localStack = ServiceEndpoints(tripPlanningBaseURL: "http://localhost:8085", geocoderBaseURL: "http://localhost:4000")
 
