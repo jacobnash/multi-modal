@@ -83,6 +83,107 @@ final class WearablesTests: XCTestCase {
         XCTAssertEqual(atFerry.headline, "Board the LF ferry to Larkspur")
     }
 
+    private final class RecordingPlayer: HapticPlayer, @unchecked Sendable {
+        private let lock = NSLock()
+        private var recorded: [HapticPulse] = []
+        var pulses: [HapticPulse] {
+            lock.lock()
+            defer { lock.unlock() }
+            return recorded
+        }
+
+        func play(_ pulse: HapticPulse) {
+            lock.lock()
+            recorded.append(pulse)
+            lock.unlock()
+        }
+    }
+
+    private final class Lines: @unchecked Sendable {
+        private let lock = NSLock()
+        private var lines: [String] = []
+        var all: [String] {
+            lock.lock()
+            defer { lock.unlock() }
+            return lines
+        }
+
+        func add(_ line: String) {
+            lock.lock()
+            lines.append(line)
+            lock.unlock()
+        }
+    }
+
+    func testLeftAndRightCanBeToldApartOnTheWrist() {
+        let left = TurnHaptics.pattern(for: .left), right = TurnHaptics.pattern(for: .right)
+        XCTAssertEqual(left.count, 6)
+        XCTAssertEqual(right.count, 6)
+        // Left comes in pairs with a gap between them, right is an even run.
+        XCTAssertEqual(left.map(\.delay), [0, 0.15, 0.45, 0.15, 0.45, 0.15])
+        XCTAssertEqual(Set(right.dropFirst().map(\.delay)), [0.3])
+        XCTAssertNotEqual(left, right)
+        XCTAssertEqual(TurnHaptics.pattern(for: .straight).map(\.pulse), [.strong])
+        XCTAssertEqual(TurnHaptics.pattern(for: .attention).map(\.pulse), [.strong, .strong])
+        XCTAssertEqual(TurnHaptics.pattern(for: .success).map(\.pulse), [.success])
+        // Every pattern is over well before the next announcement can come.
+        for haptic in [WristHaptic.left, .right, .straight, .attention, .success] {
+            XCTAssertLessThan(TurnHaptics.pattern(for: haptic).reduce(0) { $0 + $1.delay }, 2)
+        }
+    }
+
+    func testPlayingAPatternGoesThroughThePlayerAndIsLogged() async {
+        let player = RecordingPlayer()
+        let lines = Lines()
+        let haptics = TurnHaptics(player: player) { haptic, id in lines.add(TurnHaptics.logLine(haptic, promptID: id)) }
+        await haptics.play(.left, promptID: "leg0-m1-approach")
+        await haptics.play(.success)
+        XCTAssertEqual(player.pulses, [.tap, .tap, .tap, .tap, .tap, .tap, .success])
+        XCTAssertEqual(lines.all, ["haptic left prompt=leg0-m1-approach", "haptic success prompt=-"])
+    }
+
+    func testEveryPromptOfATripGetsTheRightTaps() async {
+        // The whole made-up trip: which pattern the watch plays for each announcement.
+        var guide = TripGuide(itinerary: SyntheticTrip.itinerary)
+        var time = SyntheticTrip.start
+        var played: [String] = []
+        for corners in [SyntheticTrip.bikeCorners, SyntheticTrip.ferryCorners, SyntheticTrip.busCorners, SyntheticTrip.walkCorners] {
+            for position in SyntheticTrip.path(corners, spacing: 5) {
+                let result = guide.update(position: position, time: time)
+                for prompt in result.prompts {
+                    let update = WatchUpdate(status: result.status, prompt: prompt)
+                    if let haptic = update.haptic { played.append(TurnHaptics.logLine(haptic, promptID: update.promptID)) }
+                }
+                time += 1
+            }
+        }
+        XCTAssertEqual(played, [
+            "haptic straight prompt=leg0-m0-now",
+            "haptic left prompt=leg0-m1-approach",
+            "haptic left prompt=leg0-m1-now",
+            "haptic attention prompt=leg1-board",
+            "haptic attention prompt=leg1-exit",
+            "haptic attention prompt=leg2-board",
+            "haptic attention prompt=leg2-exit",
+            "haptic straight prompt=leg3-m0-now",
+            "haptic right prompt=leg3-m1-now",
+            "haptic success prompt=arrive",
+        ])
+    }
+
+    func testWatchUpdateCarriesArrivalAndEnd() throws {
+        var guide = TripGuide(itinerary: SyntheticTrip.itinerary)
+        let result = guide.update(position: SyntheticTrip.origin, time: SyntheticTrip.start)
+        let update = WatchUpdate(status: result.status, prompt: result.prompts.first, arrivalText: "Arrive 9:18 AM · 4 min to spare", symbolName: "arrow.up")
+        let decoded = try WatchUpdate(data: try update.encoded())
+        XCTAssertEqual(decoded, update)
+        XCTAssertEqual(decoded.arrivalText, "Arrive 9:18 AM · 4 min to spare")
+        XCTAssertEqual(decoded.promptID, "leg0-m0-now")
+        XCTAssertEqual(decoded.symbolName, "arrow.up")
+        XCTAssertTrue(decoded.isNavigating)
+        XCTAssertFalse(try WatchUpdate(data: try WatchUpdate.ended.encoded()).isNavigating)
+    }
+
     func testCourseForTheBikeLeg() throws {
         let courses = CourseExport.courses(for: SyntheticTrip.itinerary)
         XCTAssertEqual(courses.count, 1, "one bike leg")

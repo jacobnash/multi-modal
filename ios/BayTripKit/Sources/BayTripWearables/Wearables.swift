@@ -82,11 +82,37 @@ public struct WatchUpdate: Codable, Equatable, Sendable {
     public var pausedReason: String?
     /// "0.6 mi · 3 min riding"
     public var rideSummary: String?
+    /// "Arrive 6:52 PM · 4 min to spare"
+    public var arrivalText: String?
+    /// The announcement this update carries, for the log: "leg0-m1-approach".
+    public var promptID: String?
+    /// Name of an SF Symbol for the arrow.
+    public var symbolName: String?
+    /// False once navigation has ended; the watch then shows its idle screen.
+    public var isNavigating = true
 
-    public init(status: GuidanceStatus, prompt: GuidancePrompt? = nil, recorder: RideRecorder? = nil, units: DistanceUnits = .imperial) {
+    /// What the watch shows after navigation has ended.
+    public static let ended: WatchUpdate = {
+        var update = WatchUpdate(headline: "", detail: "")
+        update.isNavigating = false
+        return update
+    }()
+
+    public init(headline: String, detail: String, side: TurnSide = .other) {
+        self.headline = headline
+        self.detail = detail
+        self.side = side
+        isRecording = false
+    }
+
+    public init(status: GuidanceStatus, prompt: GuidancePrompt? = nil, recorder: RideRecorder? = nil, units: DistanceUnits = .imperial,
+                arrivalText: String? = nil, symbolName: String? = nil) {
         headline = status.headline
         detail = status.detail
         side = status.side
+        self.arrivalText = arrivalText
+        self.symbolName = symbolName
+        promptID = prompt?.id
         haptic = prompt.map(WristHaptic.init)
         isRecording = recorder?.state == .recording
         if case .paused(let reason)? = recorder?.state { pausedReason = reason.text }

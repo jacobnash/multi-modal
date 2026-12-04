@@ -9,7 +9,7 @@ import PackageDescription
 //                  Uses the Observation module of the Swift toolchain, no UI framework.
 let package = Package(
     name: "BayTripKit",
-    platforms: [.iOS(.v17), .macOS(.v14)],
+    platforms: [.iOS(.v17), .macOS(.v14), .watchOS(.v10)],
     products: [
         .library(name: "BayTripKit", targets: ["BayTripKit"]),
         .library(name: "BayTripAppModel", targets: ["BayTripAppModel"]),
