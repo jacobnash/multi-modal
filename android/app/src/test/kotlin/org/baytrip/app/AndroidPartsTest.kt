@@ -37,13 +37,30 @@ class BundledAssetsTest {
     }
 
     @Test
-    fun `bundled backend addresses reach the host from the emulator`() {
+    fun `bundled backend is the hosted one, with every service on one host`() {
         val config = BundledAssets.backendConfig(context)
-        assertEquals(BackendConfig("http://10.0.2.2:8085", "http://10.0.2.2:4000", "http://10.0.2.2:7070"), config)
-        assertEquals("http://10.0.2.2:8085/otp/routers/default/index/graphql", config.graphQLEndpoint)
+        val host = "https://trip.nash.engineering"
+        assertEquals(BackendConfig(host, host, host), config)
+        assertEquals("$host/otp/routers/default/index/graphql", config.graphQLEndpoint)
+        assertEquals("$host/v1/autocomplete?text=a", config.geocoderUrl("autocomplete", listOf("text" to "a")))
+        assertEquals("$host/styles/bicycle/{z}/{x}/{y}.png", config.tileUrlTemplate(highDensity = false))
         for (url in listOf(config.tripPlanningBaseUrl, config.geocoderBaseUrl, config.mapTilesBaseUrl)) {
             assertEquals(null, BackendConfig.problemWith(url))
         }
+        assertEquals(config, ProductionContainer(context).settings.backendConfig)
+    }
+
+    @Test
+    fun `going back to the defaults stores nothing, so new defaults reach the rider`() {
+        val old = BackendConfig.LOCAL_EMULATOR
+        val store = PreferencesSettingsStore(context, old)
+        store.backendConfig = old.copy(tripPlanningBaseUrl = "http://192.168.1.20:8085")
+        // An own address survives an update that changes the defaults ...
+        val hosted = BundledAssets.backendConfig(context)
+        assertEquals("http://192.168.1.20:8085", PreferencesSettingsStore(context, hosted).backendConfig.tripPlanningBaseUrl)
+        // ... until the rider goes back to the defaults.
+        store.backendConfig = old
+        assertEquals(hosted, PreferencesSettingsStore(context, hosted).backendConfig)
     }
 
     @Test

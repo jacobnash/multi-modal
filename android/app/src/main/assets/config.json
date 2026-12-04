@@ -1,5 +1,5 @@
 {
-  "tripPlanningBaseUrl": "http://10.0.2.2:8085",
-  "geocoderBaseUrl": "http://10.0.2.2:4000",
-  "mapTilesBaseUrl": "http://10.0.2.2:7070"
+  "tripPlanningBaseUrl": "https://trip.nash.engineering",
+  "geocoderBaseUrl": "https://trip.nash.engineering",
+  "mapTilesBaseUrl": "https://trip.nash.engineering"
 }

@@ -99,7 +99,13 @@ class PreferencesSettingsStore(context: Context, override val defaultBackendConf
         get() = cachedBackend
         set(value) {
             cachedBackend = value
-            preferences.edit().putString(KEY_BACKEND, BackendJson.encodeToString(BackendConfig.serializer(), value)).apply()
+            // The defaults are not stored, so that an app update with new defaults reaches
+            // everyone who has not chosen addresses of their own.
+            if (value == defaultBackendConfig) {
+                preferences.edit().remove(KEY_BACKEND).apply()
+            } else {
+                preferences.edit().putString(KEY_BACKEND, BackendJson.encodeToString(BackendConfig.serializer(), value)).apply()
+            }
         }
 
     /** Settings written by another version of the app that can not be read fall back to the defaults. */

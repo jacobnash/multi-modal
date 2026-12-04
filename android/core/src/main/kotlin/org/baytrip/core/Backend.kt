@@ -37,8 +37,9 @@ class BackendException(message: String, cause: Throwable? = null) : Exception(me
 // ---------------------------------------------------------------------------
 
 /**
- * Base URLs of the three services (docs/API.md, "Services"), without the paths:
- * `http://10.0.2.2:8085`, `http://10.0.2.2:4000`, `http://10.0.2.2:7070`.
+ * Base URLs of the three services (docs/API.md, "Services"), without the paths.
+ * A hosted backend serves all three from one host (`https://trip.nash.engineering`);
+ * a local stack has one port each, see [LOCAL_EMULATOR].
  */
 @Serializable
 data class BackendConfig(
@@ -61,6 +62,9 @@ data class BackendConfig(
 
     companion object {
         const val GRAPHQL_PATH = "/otp/routers/default/index/graphql"
+
+        /** A stack started with `make start` on the machine that runs the Android emulator. */
+        val LOCAL_EMULATOR = BackendConfig("http://10.0.2.2:8085", "http://10.0.2.2:4000", "http://10.0.2.2:7070")
 
         /** Trims white space and trailing slashes. */
         fun normalize(baseUrl: String): String = baseUrl.trim().trimEnd('/')

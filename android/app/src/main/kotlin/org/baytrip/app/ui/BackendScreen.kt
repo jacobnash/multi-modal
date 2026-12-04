@@ -2,7 +2,7 @@ package org.baytrip.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -41,17 +41,19 @@ fun BackendScreen(state: TripUiState, viewModel: TripViewModel) {
     ) {
         Text("Backend", style = MaterialTheme.typography.titleMedium)
         Text(
-            "This app talks to your own Bay Area Trip Planner server. On the Android emulator, a server on the " +
-                "same computer is at 10.0.2.2. On a phone, use the computer's address on your Wi-Fi, for example " +
-                "http://192.168.1.20:8085. Plain http:// only works for addresses on your local network.",
+            "The app uses the trip planner at ${state.defaultBackend.tripPlanningBaseUrl} unless you enter other " +
+                "addresses here. Defaults, then Save, goes back to it. To use your own stack: on the Android " +
+                "emulator, Local stack fills in the computer the emulator runs on (10.0.2.2); on a phone, use the " +
+                "computer's address on your Wi-Fi, for example http://192.168.1.20:8085. Plain http:// only works " +
+                "for addresses on your local network.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        UrlField("Trip planning (port 8085)", trip, problems[0], "backend-trip") { trip = it; saved = false }
-        UrlField("Place search (port 4000)", geocoder, problems[1], "backend-geocoder") { geocoder = it; saved = false }
-        UrlField("Map tiles (port 7070)", tiles, problems[2], "backend-tiles") { tiles = it; saved = false }
+        UrlField("Trip planning (local port 8085)", trip, problems[0], "backend-trip") { trip = it; saved = false }
+        UrlField("Place search (local port 4000)", geocoder, problems[1], "backend-geocoder") { geocoder = it; saved = false }
+        UrlField("Map tiles (local port 7070)", tiles, problems[2], "backend-tiles") { tiles = it; saved = false }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = { saved = viewModel.saveBackend(BackendConfig(trip, geocoder, tiles)) },
                 enabled = problems.all { it == null },
@@ -66,6 +68,15 @@ fun BackendScreen(state: TripUiState, viewModel: TripViewModel) {
                 },
                 modifier = Modifier.testTag("backend-defaults"),
             ) { Text("Defaults") }
+            OutlinedButton(
+                onClick = {
+                    trip = BackendConfig.LOCAL_EMULATOR.tripPlanningBaseUrl
+                    geocoder = BackendConfig.LOCAL_EMULATOR.geocoderBaseUrl
+                    tiles = BackendConfig.LOCAL_EMULATOR.mapTilesBaseUrl
+                    saved = false
+                },
+                modifier = Modifier.testTag("backend-local"),
+            ) { Text("Local stack") }
         }
         if (saved) Text("Saved.", color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("backend-saved"))
 

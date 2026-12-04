@@ -322,8 +322,13 @@ class AppFlowTest {
         compose.onNodeWithTag("backend-saved").assertExists()
         assertEquals("http://192.168.1.20:8085", container.settings.backendConfig.tripPlanningBaseUrl)
 
-        compose.onNodeWithTag("backend-defaults").performScrollTo().performClick()
+        compose.onNodeWithTag("backend-trip").performTextReplacement("https://example.org")
+        compose.onNodeWithTag("backend-local").performScrollTo().performClick()
         compose.onNodeWithTag("backend-trip").assertTextContains("http://10.0.2.2:8085")
+        compose.onNodeWithTag("backend-geocoder").assertTextContains("http://10.0.2.2:4000")
+        compose.onNodeWithTag("backend-tiles").assertTextContains("http://10.0.2.2:7070")
+        compose.onNodeWithTag("backend-defaults").performScrollTo().performClick()
+        compose.onNodeWithTag("backend-trip").assertTextContains(TEST_BACKEND.tripPlanningBaseUrl)
     }
 
     @Test

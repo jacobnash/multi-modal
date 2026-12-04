@@ -30,7 +30,7 @@ interface AppContainer {
 
 /** Files shipped with the app (src/main/assets). */
 object BundledAssets {
-    /** Default backend addresses: a stack on the machine that runs the emulator. */
+    /** Default backend addresses: the hosted backend. */
     fun backendConfig(context: Context): BackendConfig =
         BackendJson.decodeFromString(BackendConfig.serializer(), read(context, "config.json"))
 
