@@ -159,7 +159,7 @@ Verified on a real iPhone 17 Pro (2026-12-03, a local signed build that was not 
 
 Not verified yet:
 
-1. **The real backend.** Everything above used the mock, which answers with the same sample trips whatever is asked (so the map shows the sample trip from Stern Grove to San Mateo even when other places were searched). Run `ios/scripts/e2e.sh` against the real stack first, then the app.
+1. **The app's screens against the public server.** The end-to-end suite passes 11 of 11 against `https://trip.nash.engineering` (2026-12-04) and against a real backend on the Mac, and a ride was replayed in the simulator against that local one. The screens themselves have not been checked against the public server yet.
 2. **Use on a ride.** "Current location" with the permission prompt, behaviour in the background, and how the layout reads outdoors, with Dynamic Type and in dark mode, have not been tried by a person.
 3. **Distribution.** `project.yml` still has the placeholder bundle identifier `org.baytrip.app` and no team, and the asset catalog has an empty `AppIcon` slot. A TestFlight upload needs all three, and the server at `https://trip.nash.engineering` (the default in `Config.plist`) has to be live.
 4. **The three extra plan variables** (`walkSpeed`, `walkReluctance`, `wheelchair`) are only sent when the rider sets them and have never met the real router.
