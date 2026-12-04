@@ -32,5 +32,13 @@ tasks.test {
     systemProperty("baytrip.envFile", repoRoot.resolve(".env").absolutePath)
     inputs.dir(repoRoot.resolve("docs/api-samples")).withPropertyName("apiSamples")
     inputs.file(repoRoot.resolve(".env")).withPropertyName("envFile")
-    testLogging { events("failed") }
+    // Opt-in tests against a real backend, see LiveBackendTest.
+    System.getProperty("baytrip.liveBackend")?.let {
+        systemProperty("baytrip.liveBackend", it)
+        outputs.upToDateWhen { false }
+    }
+    testLogging {
+        events("failed")
+        showStandardStreams = System.getProperty("baytrip.liveBackend") != null
+    }
 }

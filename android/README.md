@@ -71,7 +71,7 @@ cd android
 ./gradlew :core:test :app:testDebugUnitTest
 ```
 
-Use these two tasks rather than plain `./gradlew test`, which would also run the UI tests against the release variant, where the test activity they need is not present.
+Add `-Dbaytrip.liveBackend=https://trip.nash.engineering` to the `core` tests to also run `LiveBackendTest` against a real backend (all three services on that one host); without it those tests are skipped. Use the two tasks above rather than plain `./gradlew test`, which would also run the UI tests against the release variant, where the test activity they need is not present.
 
 - `core` (83 tests, plain JVM): decoding of every sample in [docs/api-samples](../docs/api-samples); request variables compared with the captured requests (walk + transit, own bike, e-bike only, Bay Wheels, without Muni, leg swap); the plan query compared with `plan-query.graphql`; leg swap cursor and menu; fare sums; polyline decoding; distance, duration and time texts; labels; the GraphQL and geocoder clients against a fake transport.
 - `app` (35 tests, JVM with Robolectric): the view model, and the real Compose screens driven through the main flows with a fake backend that answers from the samples: search → list with the expected trips and fares; trip details; "Change this part" offers exactly the web UI's choices and sends the expected `pageCursor`; switching an operator, the bike type, Bay Wheels or modes changes the request; settings storage; the bundled operator list equals `OPERATOR_FILTERS` in `.env`.
@@ -94,17 +94,18 @@ Dependencies: Jetpack Compose with Material 3, AndroidX activity and lifecycle, 
 Done on the Linux machine where this was written (no phone, no emulator: it has no hardware virtualization):
 
 - `./gradlew assembleDebug` builds `app-debug.apk` with Gradle 9.9.3, Android Gradle Plugin 9.5.3, Kotlin 2.5.0, compile SDK 37.2, JDK 21.
-- `./gradlew :core:test`: 83 tests pass.
+- `./gradlew :core:test`: 83 tests pass (7 more, the live tests below, are skipped without a backend address).
+- **Against the hosted backend** (2026-12-04): `./gradlew :core:test --tests '*LiveBackendTest*' -Dbaytrip.liveBackend=https://trip.nash.engineering`, 7 tests pass. They use the app's own clients, query, request variables and models over a plain JVM HTTP client: a walk + transit plan decodes and is priced ($12.20 · Clipper $12.05 for Stern Grove → San Mateo), switching Muni off removes Muni, own e-bike and Bay Wheels plans come back, a "Drive to here" leg swap built from a live itinerary is accepted (42 min instead of 1 h 27 min), walking speed and "avoid walking" are accepted, 655 Bay Wheels docks, stop departures and the 41 agencies decode, place search and reverse geocoding answer within the covered area, and both tile variants (`.png`, `@2x.png`) are PNG images.
 - `./gradlew :app:testDebugUnitTest`: 35 tests pass, **with one deviation**: Maven Central refused (HTTP 429, rate limit on that machine's shared address) to serve Robolectric's native runtime (`org.robolectric:nativeruntime-dist-compat`), so the tests were run without it, with Robolectric's graphics and SQLite modes set to `LEGACY` from a local Gradle init script. On your machine the command above downloads that artifact and uses Robolectric's defaults; that exact configuration has not been run.
 
 Not verified, because the app never ran on a device or emulator:
 
 - That the app starts and the screens look right (layout, dark theme, keyboard, edge-to-edge insets, screen rotation).
 - **The map.** `MapLibreTripMap.kt` compiles against MapLibre Android 13.8 but its code has never executed: tile loading from the tile server, route lines and stops, fitting the camera to the trip, dock markers, map lifecycle. In the tests the map is replaced by a stand-in that only records what it was asked to draw.
-- Real network requests through OkHttp, to the hosted backend or to a local one (`http://10.0.2.2` from the emulator), and that the cleartext rule behaves as intended on a device. The hosted backend at https://trip.nash.engineering was not live yet when the default was set, so not one request has been made to it from this app or its tests.
+- Real network requests through OkHttp, to the hosted backend or to a local one (`http://10.0.2.2` from the emulator), and that the cleartext rule behaves as intended on a device. The hosted backend was reached from the JVM with the app's clients (see above), not from the Android app itself through OkHttp.
 - The location permission prompt and getting a position from the platform location service.
 - The date and time pickers, the dropdown menu and the snackbars on a real screen.
-- Anything against a real backend. All requests and responses in the tests are the captured samples. In particular `walkSpeed`, `walkReluctance` and `wheelchair` are sent as plan arguments that docs/API.md lists but no sample shows; they are only added to the query when the rider sets one of them.
+- **Wheelchair accessible trips** return nothing from the hosted backend (`NO_STOPS_IN_RANGE` for Stern Grove → San Mateo), although the request is accepted. That looks like missing accessibility data on the backend side; until it is sorted out, the switch in Options leads to an empty result.
 - A release build (signing, shrinking), lint, and accessibility with TalkBack.
 
 ## First run checklist
