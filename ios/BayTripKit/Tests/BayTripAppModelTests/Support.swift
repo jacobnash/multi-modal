@@ -109,6 +109,9 @@ final class FakeBackend: HTTPTransport, @unchecked Sendable {
         }
         let body = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
         if body.contains("bikeRentalStations") { return try Samples.response("bikeshare-stations.json") }
+        if body.contains("vehiclePositions") {
+            return HTTPResponse(statusCode: 200, body: Data(#"{"data":{"trip":{"gtfsId":"x","pattern":{"vehiclePositions":[]}}}}"#.utf8))
+        }
         if body.contains("stoptimesWithoutPatterns") { return try Samples.response("stop-departures.json") }
         if body.contains("legswap:") { return try Samples.response("plan-leg-swap-drive-to-millbrae.json") }
         return try queued ?? Samples.response("plan-walk-transit.json")

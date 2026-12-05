@@ -216,6 +216,20 @@ final class EndToEndTests: XCTestCase {
         assertWellFormed(refreshed)
     }
 
+    func testVehiclePositionsQueryIsAccepted() async throws {
+        try XCTSkipIf(isMock, "the mock backend has no vehicle positions")
+        let plan = try await plan()
+        let leg = try XCTUnwrap(plan.itineraries.flatMap(\.legs).first(where: \.isTransit))
+        // Whether any vehicle reports depends on the backend reading a vehicle positions feed; the
+        // query itself must be accepted, and whatever comes back must be usable.
+        let positions = try await planner().vehiclePositions(tripID: try XCTUnwrap(leg.trip?.gtfsId))
+        for position in positions {
+            if let coordinate = position.coordinate {
+                XCTAssertTrue(BoundingBox.bayArea.contains(coordinate))
+            }
+        }
+    }
+
     func testOperatorsThatCanBeSwitchedOffExist() async throws {
         let agencies = try await planner().agencies()
         let ids = Set(agencies.compactMap(\.gtfsId))

@@ -131,4 +131,19 @@ final class BikeshareAndDeparturesModelTests: XCTestCase {
         await model.load()
         XCTAssertEqual(model.state, .failed("No internet connection."))
     }
+
+    func testVehiclesModelShowsNoneWhileTheBackendHasNoFeed() async throws {
+        // The fake backend, like the public server today, knows no vehicle positions.
+        let backend = FakeBackend()
+        let model = VehiclesModel(planner: { try TripPlannerClient(endpoints: .localStack, transport: backend) })
+        let plan = try TripPlannerClient.decode(PlanData.self, from: try Samples.response("plan-walk-transit.json"))
+        let itinerary = try XCTUnwrap(plan.plan?.itineraries.first)
+        await model.refresh(itinerary, now: Samples.sampleTime)
+        XCTAssertEqual(model.vehicles, [])
+        XCTAssertEqual(model.updatedAt, Samples.sampleTime)
+        // One request per transit leg, each with the trip's id.
+        let bodies = backend.requests.compactMap { $0.httpBody.map { String(decoding: $0, as: UTF8.self) } }.filter { $0.contains("vehiclePositions") }
+        XCTAssertEqual(bodies.count, 3)
+        XCTAssertTrue(bodies[0].contains("1:SF:"))
+    }
 }

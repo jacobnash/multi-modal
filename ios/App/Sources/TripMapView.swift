@@ -11,12 +11,14 @@ struct TripMapView: View {
 
     @State private var position: MapCameraPosition
     @State private var bikeshare: BikeshareModel
+    @State private var vehicles: VehiclesModel
 
     init(itinerary: Itinerary, planner: @escaping @MainActor () throws -> TripPlannerClient) {
         self.itinerary = itinerary
         let box = (ItineraryPresentation(itinerary).boundingBox ?? .bayArea).padded()
         _position = State(initialValue: .region(box.region))
         _bikeshare = State(initialValue: BikeshareModel(planner: planner))
+        _vehicles = State(initialValue: VehiclesModel(planner: planner))
     }
 
     var body: some View {
@@ -46,6 +48,14 @@ struct TripMapView: View {
                 .annotationTitles(.hidden)
             }
 
+            // Where the trip's vehicles are right now, when the backend knows.
+            ForEach(vehicles.vehicles) { vehicle in
+                Annotation(vehicle.badge, coordinate: vehicle.coordinate.location, anchor: .center) {
+                    VehicleMarker(vehicle: vehicle)
+                }
+                .annotationTitles(.hidden)
+            }
+
             ForEach(ends) { end in
                 Marker(end.name, systemImage: end.symbol, coordinate: end.coordinate)
                     .tint(end.color)
@@ -55,6 +65,12 @@ struct TripMapView: View {
             MapUserLocationButton()
             MapCompass()
             MapScaleView()
+        }
+        .task {
+            while !Task.isCancelled {
+                await vehicles.refresh(itinerary)
+                try? await Task.sleep(for: .seconds(30))
+            }
         }
         .onMapCameraChange(frequency: .onEnd) { context in
             let visible = BoundingBox(context.region)

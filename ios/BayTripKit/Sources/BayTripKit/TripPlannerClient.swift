@@ -46,6 +46,12 @@ public struct TripPlannerClient: Sendable {
         return data.trip?.stoptimesForDate
     }
 
+    /// The positions of the vehicles on the same pattern as a trip (the trip's own vehicle among them, if it reports).
+    public func vehiclePositions(tripID: String) async throws -> [VehiclePosition] {
+        let data: VehiclePositionsData = try await perform(query: PlanQuery.vehiclePositions, variables: VehiclePositionsVariables(id: tripID))
+        return data.trip?.pattern?.vehiclePositions ?? []
+    }
+
     public func agencies() async throws -> [Agency] {
         let data: AgenciesData = try await perform(query: PlanQuery.agencies, variables: NoVariables?.none)
         return data.agencies ?? []
@@ -58,6 +64,10 @@ public struct TripPlannerClient: Sendable {
     struct StopDeparturesVariables: Encodable {
         let id: String
         let numberOfDepartures: Int
+    }
+
+    struct VehiclePositionsVariables: Encodable {
+        let id: String
     }
 
     struct TripTimesVariables: Encodable {

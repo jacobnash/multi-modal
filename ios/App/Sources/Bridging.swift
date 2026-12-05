@@ -46,3 +46,27 @@ extension Binding {
             })
     }
 }
+
+/// A vehicle of the trip on the map: the line's badge in its colour, pointing the way it is heading.
+struct VehicleMarker: View {
+    let vehicle: TripVehicle
+
+    var body: some View {
+        let presentation = LegPresentation(vehicle.leg)
+        HStack(spacing: 3) {
+            Image(systemName: presentation.symbolName)
+            Text(vehicle.badge)
+                .lineLimit(1)
+        }
+        .font(.caption2.weight(.bold))
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .foregroundStyle(Color(presentation.textColor))
+        .background(Color(presentation.color), in: Capsule())
+        .overlay(Capsule().stroke(.white, lineWidth: 2))
+        .shadow(radius: 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(presentation.modeLabel) \(vehicle.badge)\(vehicle.stopText.map { ", \($0)" } ?? "")")
+        .accessibilityIdentifier("vehicle-marker")
+    }
+}

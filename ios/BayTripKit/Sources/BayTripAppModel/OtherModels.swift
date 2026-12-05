@@ -109,6 +109,38 @@ public final class BikeshareModel {
     }
 }
 
+/// The vehicles of a trip on the map: asked for again every so often while a map is on screen.
+@MainActor
+@Observable
+public final class VehiclesModel {
+    public private(set) var vehicles: [TripVehicle] = []
+    public private(set) var updatedAt: Date?
+
+    private let planner: @MainActor () throws -> TripPlannerClient
+    private var isLoading = false
+
+    public init(planner: @escaping @MainActor () throws -> TripPlannerClient) {
+        self.planner = planner
+    }
+
+    /// Looks up where the vehicles of the legs from `firstLeg` on are. Vehicles that do not report are
+    /// simply not there; when nothing can be loaded the map shows none.
+    public func refresh(_ itinerary: Itinerary, fromLeg firstLeg: Int = 0, now: Date = Date()) async {
+        guard !isLoading, itinerary.legs.dropFirst(firstLeg).contains(where: \.isTransit) else {
+            if !isLoading { vehicles = [] }
+            return
+        }
+        isLoading = true
+        defer { isLoading = false }
+        guard let client = try? planner() else {
+            vehicles = []
+            return
+        }
+        vehicles = await LiveVehicles.vehicles(of: itinerary, fromLeg: firstLeg, now: now) { try await client.vehiclePositions(tripID: $0) }
+        updatedAt = now
+    }
+}
+
 /// The next departures of a stop.
 @MainActor
 @Observable

@@ -47,6 +47,12 @@ public enum PlanQuery {
         realtime realtimeState serviceDay } } }
         """
 
+    /// Where the vehicles of a trip's pattern are. Empty unless the backend reads a vehicle positions feed.
+    public static let vehiclePositions = """
+        query VehiclePositions($id: String!) { trip(id: $id) { gtfsId pattern { vehiclePositions { vehicleId label lat lon heading speed \
+        lastUpdated trip { gtfsId } stopRelationship { status stop { gtfsId name } } } } } }
+        """
+
     public static let agencies = "{ agencies { gtfsId name } }"
 
     public static let stopDepartures = """

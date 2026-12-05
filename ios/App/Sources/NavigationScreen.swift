@@ -13,11 +13,13 @@ struct NavigationScreen: View {
     @State private var location = DeviceLocation()
     @State private var speaker: SystemSpeaker
     @State private var watch = WatchLink()
+    @State private var vehicles: VehiclesModel
     @State private var camera: MapCameraPosition = .userLocation(followsHeading: true, fallback: .automatic)
 
     init(itinerary: Itinerary, planner: TripPlannerModel) {
         let speaker = SystemSpeaker()
         _speaker = State(initialValue: speaker)
+        _vehicles = State(initialValue: VehiclesModel(planner: { try planner.makePlanner() }))
         _navigation = State(initialValue: NavigationModel(
             itinerary: itinerary,
             destinationName: planner.trip?.destination.name,
@@ -35,6 +37,13 @@ struct NavigationScreen: View {
                 ForEach(lines) { line in
                     MapPolyline(coordinates: line.coordinates)
                         .stroke(line.color, style: line.style)
+                }
+                // Where the vehicles still to catch are, when the backend knows.
+                ForEach(vehicles.vehicles) { vehicle in
+                    Annotation(vehicle.badge, coordinate: vehicle.coordinate.location, anchor: .center) {
+                        VehicleMarker(vehicle: vehicle)
+                    }
+                    .annotationTitles(.hidden)
                 }
                 ForEach(destination) { end in
                     Marker(end.name, systemImage: "flag.checkered", coordinate: end.coordinate)
@@ -82,6 +91,13 @@ struct NavigationScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear(perform: begin)
         .onDisappear(perform: end)
+        .task {
+            // Vehicles move: look again every 20 seconds while this screen is up.
+            while !Task.isCancelled {
+                await vehicles.refresh(navigation.itinerary, fromLeg: navigation.status?.legIndex ?? 0)
+                try? await Task.sleep(for: .seconds(20))
+            }
+        }
         // Keep the watch showing what this screen shows.
         .onChange(of: navigation.headline) { watch.send(navigation) }
         .onChange(of: navigation.detail) { watch.send(navigation) }

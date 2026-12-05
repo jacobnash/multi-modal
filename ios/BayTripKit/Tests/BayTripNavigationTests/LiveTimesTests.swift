@@ -241,3 +241,68 @@ final class LiveNavigationTests: XCTestCase {
         XCTAssertFalse(speaker.spoken.contains { $0.contains("late") || $0.contains("on time") })
     }
 }
+
+final class LiveVehiclesTests: XCTestCase {
+    private let trip = SyntheticTrip.itinerary
+    private let now = SyntheticTrip.start
+
+    private func positions(_ json: String) throws -> [VehiclePosition] {
+        let data = try TripPlannerClient.decode(VehiclePositionsData.self, from: HTTPResponse(statusCode: 200, body: Data(json.utf8)))
+        return data.trip?.pattern?.vehiclePositions ?? []
+    }
+
+    private func answer(trip tripID: String = "1:GF:1001", lat: Double = 37.80, lon: Double = -122.40, age: Double = 20, status: String = "IN_TRANSIT_TO") -> String {
+        """
+        {"data":{"trip":{"gtfsId":"\(tripID)","pattern":{"vehiclePositions":[
+          {"vehicleId":"1:9001","label":"9001","lat":37.9,"lon":-122.5,"heading":10,"speed":4,"lastUpdated":\(now.timeIntervalSince1970 - 30),"trip":{"gtfsId":"1:GF:0999"},"stopRelationship":null},
+          {"vehicleId":"1:9002","label":"9002","lat":\(lat),"lon":\(lon),"heading":355.5,"speed":9.5,"lastUpdated":\(now.timeIntervalSince1970 - age),"trip":{"gtfsId":"\(tripID)"},"stopRelationship":{"status":"\(status)","stop":{"gtfsId":"1:FERRY2","name":"North Landing"}}}
+        ]}}}}
+        """
+    }
+
+    func testTheServerAnswerOfToday() throws {
+        // What the public server answers while the backend reads no vehicle positions feed.
+        XCTAssertEqual(try positions(#"{"data":{"trip":{"gtfsId":"1:SF:12118292","pattern":{"vehiclePositions":[]}}}}"#), [])
+        XCTAssertEqual(try positions(#"{"data":{"trip":null}}"#), [])
+        XCTAssertTrue(PlanQuery.vehiclePositions.contains("pattern { vehiclePositions {"))
+    }
+
+    func testFindsTheVehicleOfTheLegAmongThoseOnTheLine() throws {
+        let all = try positions(answer())
+        XCTAssertEqual(all.count, 2)
+        let vehicle = try XCTUnwrap(LiveVehicles.vehicle(for: trip.legs[1], at: 1, in: all, now: now))
+        XCTAssertEqual(vehicle.coordinate, Coordinate(lat: 37.80, lon: -122.40), "this trip's boat, not the other one on the line")
+        XCTAssertEqual(vehicle.heading, 355.5)
+        XCTAssertEqual(vehicle.badge, "LF")
+        XCTAssertEqual(vehicle.stopText, "On the way to North Landing")
+        XCTAssertEqual(vehicle.ageText(now: now), "updated 20 s ago")
+        XCTAssertEqual(vehicle.ageText(now: now.addingTimeInterval(160)), "updated 3 min ago")
+        XCTAssertEqual(vehicle.id, 1)
+        XCTAssertEqual(try XCTUnwrap(LiveVehicles.vehicle(for: trip.legs[1], at: 1, in: try positions(answer(status: "STOPPED_AT")), now: now)).stopText, "Stopped at North Landing")
+    }
+
+    func testOldOrMissingPositionsAreNotShown() throws {
+        XCTAssertNil(LiveVehicles.vehicle(for: trip.legs[1], at: 1, in: try positions(answer(age: 900)), now: now), "a reading from 15 minutes ago")
+        XCTAssertNil(LiveVehicles.vehicle(for: trip.legs[1], at: 1, in: try positions(answer(lat: 0, lon: 0)), now: now), "no position")
+        XCTAssertNil(LiveVehicles.vehicle(for: trip.legs[2], at: 2, in: try positions(answer()), now: now), "the bus is another trip")
+        XCTAssertNil(LiveVehicles.vehicle(for: trip.legs[0], at: 0, in: try positions(answer()), now: now), "a bike leg has no vehicle")
+    }
+
+    func testVehiclesAheadOfTheRider() async throws {
+        struct Offline: Error {}
+        var asked: [String] = []
+        let ferryAnswer = try positions(answer())
+        let found = await LiveVehicles.vehicles(of: trip, fromLeg: 0, now: now) { tripID in
+            asked.append(tripID)
+            if tripID == "1:GG:2002" { throw Offline() }
+            return ferryAnswer
+        }
+        XCTAssertEqual(asked, ["1:GF:1001", "1:GG:2002"])
+        XCTAssertEqual(found.map(\.legIndex), [1], "the bus could not be loaded and is left out")
+        let later = await LiveVehicles.vehicles(of: trip, fromLeg: 3, now: now) { _ in
+            XCTFail("nothing to ask on the last walk")
+            return []
+        }
+        XCTAssertEqual(later, [])
+    }
+}
