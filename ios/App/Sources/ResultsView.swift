@@ -170,6 +170,11 @@ struct LegChip: View {
                 if !compact {
                     Text(presentation.badgeText)
                         .lineLimit(1)
+                    // "+6 min" when live data puts the departure behind (or ahead of) schedule.
+                    if let delay = presentation.delayBadge {
+                        Text(delay)
+                            .lineLimit(1)
+                    }
                 }
                 if leg.isLive {
                     LiveDot(isDelayed: presentation.isDelayed)

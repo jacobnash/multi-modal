@@ -136,13 +136,13 @@ struct LegRow: View {
                         Label(fare, systemImage: "ticket")
                             .font(.footnote)
                     }
-                    if let status = presentation.liveDepartureStatus {
+                    if let status = presentation.liveSummary {
                         HStack(spacing: 4) {
-                            LiveDot(isDelayed: presentation.isDelayed)
+                            LiveDot(isDelayed: presentation.isDelayed || leg.isCancelled)
                             Text("Live: \(status)")
                         }
                         .font(.footnote)
-                        .foregroundStyle(presentation.isDelayed ? Color.orange : Color.green)
+                        .foregroundStyle(leg.isCancelled ? Color.red : presentation.isDelayed ? Color.orange : Color.green)
                     }
                     if let stops = leg.intermediateStops, !stops.isEmpty {
                         DisclosureGroup(stops.count == 1 ? "1 stop in between" : "\(stops.count) stops in between") {

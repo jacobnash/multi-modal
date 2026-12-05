@@ -23,6 +23,7 @@ struct NavigationScreen: View {
             destinationName: planner.trip?.destination.name,
             units: planner.settings.units,
             speaker: speaker,
+            refreshTimes: { itinerary, firstLeg in await planner.refreshLiveTimes(of: itinerary, fromLeg: firstLeg) },
             replan: { position, time in try await planner.replan(from: position, now: time) }))
     }
 
@@ -106,10 +107,12 @@ struct NavigationScreen: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("navigation-arrival")
-                Text("To \(navigation.destinationName)")
+                // On the way to a vehicle: its live time. Otherwise where the trip goes.
+                Text(navigation.nextVehicleText ?? "To \(navigation.destinationName)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .accessibilityIdentifier("navigation-next-vehicle")
             }
             Spacer()
             Button(navigation.hasArrived ? "Done" : "End") {
