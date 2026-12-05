@@ -108,14 +108,16 @@ public struct ArrivalEstimator: Sendable {
         }
 
         // The legs after it.
+        // Every vehicle still to catch is checked, not only the next one: a late ferry can leave plenty
+        // of time to board it and still break the connection after it.
         for next in itinerary.legs.dropFirst(status.legIndex + 1) {
             if next.isTransit {
                 let spare = next.startDate.timeIntervalSince(time) - settings.boardingMargin
-                if connection == nil, !missed {
+                if !missed {
                     if spare < 0 {
                         missed = true
                         connection = .missed(vehicle: ArrivalEstimator.vehicleName(next), departure: next.startDate)
-                    } else {
+                    } else if connection == nil {
                         connection = .spare(next.startDate.timeIntervalSince(time))
                     }
                 }

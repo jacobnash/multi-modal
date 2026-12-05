@@ -39,6 +39,13 @@ public struct TripPlannerClient: Sendable {
         return data.stop
     }
 
+    /// The live times of one vehicle at its stops. `serviceDate` is `YYYYMMDD`. `nil` if the trip is not known.
+    public func tripTimes(tripID: String, serviceDate: String) async throws -> [TripStopTime]? {
+        let data: TripTimesData = try await perform(
+            query: PlanQuery.tripTimes, variables: TripTimesVariables(id: tripID, serviceDate: serviceDate))
+        return data.trip?.stoptimesForDate
+    }
+
     public func agencies() async throws -> [Agency] {
         let data: AgenciesData = try await perform(query: PlanQuery.agencies, variables: NoVariables?.none)
         return data.agencies ?? []
@@ -51,6 +58,11 @@ public struct TripPlannerClient: Sendable {
     struct StopDeparturesVariables: Encodable {
         let id: String
         let numberOfDepartures: Int
+    }
+
+    struct TripTimesVariables: Encodable {
+        let id: String
+        let serviceDate: String
     }
 
     struct RequestBody<Variables: Encodable>: Encodable {

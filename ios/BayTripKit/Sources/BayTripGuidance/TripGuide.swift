@@ -88,8 +88,8 @@ public struct TripGuide: Sendable {
         public let stops: [(name: String, distanceAlong: Double)]
     }
 
-    public let itinerary: Itinerary
-    public let legs: [LegGuide]
+    public private(set) var itinerary: Itinerary
+    public private(set) var legs: [LegGuide]
     /// Metres of the current leg's line, to tell what share of the leg is still ahead.
     public var currentLegLength: Double { legs.indices.contains(legIndex) ? legs[legIndex].line.length : 0 }
     public let destinationName: String
@@ -143,6 +143,19 @@ public struct TripGuide: Sendable {
         }
         return nil
     }
+
+    /// Takes over new times for the same trip (live delays) without losing the rider's place in it.
+    /// Returns false, changing nothing, if the itinerary is not the same sequence of legs.
+    public mutating func updateTimes(from updated: Itinerary) -> Bool {
+        guard updated.legs.count == legs.count,
+              zip(updated.legs, legs).allSatisfy({ $0.mode == $1.leg.mode && $0.trip?.gtfsId == $1.leg.trip?.gtfsId }) else { return false }
+        itinerary = updated
+        legs = zip(updated.legs, legs).map { LegGuide(leg: $0, line: $1.line, maneuvers: $1.maneuvers, stops: $1.stops) }
+        return true
+    }
+
+    /// True once the rider is on the vehicle of the current leg.
+    public var hasBoarded: Bool { boarded }
 
     // MARK: Updates
 

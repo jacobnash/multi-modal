@@ -70,6 +70,10 @@ public struct Leg: Decodable, Equatable, Sendable {
     /// Metres.
     public let distance: Double?
     public let realTime: Bool?
+    /// `SCHEDULED`, `UPDATED`, `CANCELED`, ... when the router says how live data was applied.
+    public let realtimeState: String?
+    /// The service day of a transit leg, `YYYY-MM-DD`. Trips after midnight belong to the day before.
+    public let serviceDate: String?
     /// Seconds.
     public let departureDelay: Double?
     /// Seconds.
@@ -93,6 +97,17 @@ public struct Leg: Decodable, Equatable, Sendable {
     public var isTransit: Bool { transitLeg ?? (route != nil) }
     public var isRentedBike: Bool { rentedBike ?? false }
     public var isLive: Bool { realTime ?? false }
+    public var isCancelled: Bool { realtimeState == "CANCELED" }
+
+    /// The same leg at other times, for live updates and for street legs that shift with them.
+    public func retimed(startTime: Double, endTime: Double, realTime: Bool? = nil, realtimeState: String? = nil,
+                        departureDelay: Double? = nil, arrivalDelay: Double? = nil) -> Leg {
+        Leg(mode: mode, startTime: startTime, endTime: endTime, duration: isTransit ? (endTime - startTime) / 1000 : duration,
+            distance: distance, realTime: realTime ?? self.realTime, realtimeState: realtimeState ?? self.realtimeState,
+            serviceDate: serviceDate, departureDelay: departureDelay ?? self.departureDelay, arrivalDelay: arrivalDelay ?? self.arrivalDelay,
+            transitLeg: transitLeg, rentedBike: rentedBike, headsign: headsign, fareProducts: fareProducts, from: from, to: to,
+            route: route, trip: trip, intermediateStops: intermediateStops, legGeometry: legGeometry, steps: steps)
+    }
     /// Decoded geometry; empty when the leg has none.
     public var coordinates: [Coordinate] { Polyline.decode(legGeometry?.points ?? "") }
 }

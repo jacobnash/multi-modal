@@ -188,6 +188,34 @@ final class EndToEndTests: XCTestCase {
         }
     }
 
+    func testLiveTimesOfTheVehiclesOnATrip() async throws {
+        try XCTSkipIf(isMock, "the mock backend has no vehicle times")
+        let plan = try await plan()
+        let itinerary = try XCTUnwrap(plan.itineraries.first { $0.legs.contains(where: \.isTransit) })
+        let (index, leg) = try XCTUnwrap(itinerary.legs.enumerated().first { $0.element.isTransit })
+        XCTAssertNotNil(leg.serviceDate, "the router names the service day of a transit leg")
+        let tripID = try XCTUnwrap(leg.trip?.gtfsId)
+        let date = try XCTUnwrap(LiveTimes.serviceDateCandidates(for: leg).first)
+
+        let answer = try await planner().tripTimes(tripID: tripID, serviceDate: date)
+        let times = try XCTUnwrap(answer, "the vehicle of a planned leg is known")
+        XCTAssertTrue(times.contains { $0.stop?.gtfsId == leg.from.stop?.gtfsId })
+        XCTAssertTrue(times.contains { $0.stop?.gtfsId == leg.to.stop?.gtfsId })
+
+        // Its times fit the leg: the same scheduled departure, and a leg that still makes sense.
+        let live = try XCTUnwrap(LiveTimes.updated(leg, with: times), "the stop times match the leg's stops and scheduled time")
+        XCTAssertEqual(LiveTimes.scheduledStart(of: live), LiveTimes.scheduledStart(of: leg), accuracy: 1)
+        XCTAssertLessThan(live.startTime, live.endTime)
+        XCTAssertLessThan(abs(live.startTime - leg.startTime), 3_600_000, "within an hour of what the plan said")
+
+        // The whole trip brought up to date in one go, as navigation does once a minute.
+        let client = try planner()
+        let refreshed = await LiveTimes.refreshed(itinerary) { try await client.tripTimes(tripID: $0, serviceDate: $1) }
+        XCTAssertEqual(refreshed.legs.count, itinerary.legs.count)
+        XCTAssertEqual(refreshed.legs[index].trip?.gtfsId, tripID)
+        assertWellFormed(refreshed)
+    }
+
     func testOperatorsThatCanBeSwitchedOffExist() async throws {
         let agencies = try await planner().agencies()
         let ids = Set(agencies.compactMap(\.gtfsId))

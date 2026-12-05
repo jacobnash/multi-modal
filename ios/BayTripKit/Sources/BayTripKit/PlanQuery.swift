@@ -6,13 +6,14 @@ public enum PlanQuery {
     /// `walkSpeed`, `walkReluctance` and `wheelchair` (arguments of `plan` in OpenTripPlanner 2.4, see docs/API.md).
     public static let text = make(
         extraVariables: ", $walkSpeed: Float, $walkReluctance: Float, $wheelchair: Boolean",
-        extraArguments: ", walkSpeed: $walkSpeed, walkReluctance: $walkReluctance, wheelchair: $wheelchair"
+        extraArguments: ", walkSpeed: $walkSpeed, walkReluctance: $walkReluctance, wheelchair: $wheelchair",
+        extraLegFields: " realtimeState serviceDate"
     )
 
     /// Exactly docs/api-samples/plan-query.graphql (a unit test compares the two).
-    public static let sample = make(extraVariables: "", extraArguments: "")
+    public static let sample = make(extraVariables: "", extraArguments: "", extraLegFields: "")
 
-    static func make(extraVariables: String, extraArguments: String) -> String {
+    static func make(extraVariables: String, extraArguments: String, extraLegFields: String) -> String {
         """
         query Plan($fromPlace: String!, $toPlace: String!, $date: String!, $time: String!, $modes: [TransportMode!], $arriveBy: Boolean, $numItineraries: Int, $bikeSpeed: Float, $optimize: OptimizeType, $triangle: InputTriangle, $banned: InputBanned, $allowedVehicleRentalNetworks: [String], $pageCursor: String\(extraVariables)) {
           plan(fromPlace: $fromPlace, toPlace: $toPlace, date: $date, time: $time, transportModes: $modes, arriveBy: $arriveBy, numItineraries: $numItineraries, bikeSpeed: $bikeSpeed, optimize: $optimize, triangle: $triangle, banned: $banned, allowedVehicleRentalNetworks: $allowedVehicleRentalNetworks, pageCursor: $pageCursor\(extraArguments)) {
@@ -20,7 +21,7 @@ public enum PlanQuery {
             itineraries {
               startTime endTime duration walkDistance elevationGained elevationLost
               legs {
-                mode startTime endTime duration distance realTime departureDelay arrivalDelay transitLeg rentedBike headsign
+                mode startTime endTime duration distance realTime departureDelay arrivalDelay transitLeg rentedBike headsign\(extraLegFields)
                 fareProducts { id product { id name ... on DefaultFareProduct { price { amount currency { code digits } } } medium { id name } riderCategory { id name } } }
                 from { name lat lon stop { gtfsId code platformCode } bikeRentalStation { stationId name bikesAvailable spacesAvailable networks } }
                 to { name lat lon stop { gtfsId code platformCode } bikeRentalStation { stationId name bikesAvailable spacesAvailable networks } }
@@ -38,6 +39,13 @@ public enum PlanQuery {
 
     public static let bikeRentalStations =
         "{ bikeRentalStations { stationId name lat lon bikesAvailable spacesAvailable capacity networks state } }"
+
+    /// The times of one vehicle at all its stops on a service day, with live predictions.
+    public static let tripTimes = """
+        query TripTimes($id: String!, $serviceDate: String) { trip(id: $id) { gtfsId stoptimesForDate(serviceDate: $serviceDate) { \
+        stop { gtfsId } scheduledArrival realtimeArrival arrivalDelay scheduledDeparture realtimeDeparture departureDelay \
+        realtime realtimeState serviceDay } } }
+        """
 
     public static let agencies = "{ agencies { gtfsId name } }"
 

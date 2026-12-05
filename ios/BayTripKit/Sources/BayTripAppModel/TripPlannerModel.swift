@@ -225,6 +225,14 @@ public final class TripPlannerModel {
         return try await makePlanner().plan(variables).itineraries.first
     }
 
+    /// The itinerary with the current times of its vehicles from `firstLeg` on, for a trip that is under way.
+    public func refreshLiveTimes(of itinerary: Itinerary, fromLeg firstLeg: Int = 0) async -> Itinerary {
+        guard let planner = try? makePlanner() else { return itinerary }
+        return await LiveTimes.refreshed(itinerary, fromLeg: firstLeg) { tripID, serviceDate in
+            try await planner.tripTimes(tripID: tripID, serviceDate: serviceDate)
+        }
+    }
+
     private func show(_ itineraries: [Itinerary], emptyMessage: String?) {
         self.itineraries = itineraries
         self.emptyMessage = emptyMessage

@@ -161,8 +161,11 @@ final class PlanRequestTests: XCTestCase {
             XCTAssertTrue(PlanQuery.text.contains("$\(name): "), "\(name) is declared")
             XCTAssertTrue(PlanQuery.text.contains("\(name): $\(name)"), "\(name) is passed to plan")
         }
+        // Two more fields of a leg, for live times: both exist on `Leg` in the router's schema.
+        XCTAssertTrue(PlanQuery.text.contains("headsign realtimeState serviceDate"))
         let additions = [", $walkSpeed: Float, $walkReluctance: Float, $wheelchair: Boolean",
-                         ", walkSpeed: $walkSpeed, walkReluctance: $walkReluctance, wheelchair: $wheelchair"]
+                         ", walkSpeed: $walkSpeed, walkReluctance: $walkReluctance, wheelchair: $wheelchair",
+                         " realtimeState serviceDate"]
         XCTAssertEqual(additions.reduce(PlanQuery.text) { $0.replacingOccurrences(of: $1, with: "") }, PlanQuery.sample)
     }
 

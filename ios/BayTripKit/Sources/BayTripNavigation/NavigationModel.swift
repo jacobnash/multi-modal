@@ -81,6 +81,9 @@ public final class NavigationModel {
     @ObservationIgnored private weak var speaker: SpeechOutput?
     @ObservationIgnored private let strongSpeaker: SpeechOutput?
     @ObservationIgnored private let replan: (@MainActor (Coordinate, Date) async throws -> Itinerary?)?
+    @ObservationIgnored private let refreshTimes: (@MainActor (Itinerary, Int) async -> Itinerary)?
+    @ObservationIgnored private var lastRefreshAt: Date?
+    @ObservationIgnored private var isRefreshing = false
     @ObservationIgnored private var offRouteSince: Date?
     @ObservationIgnored private var offRouteReadings = 0
     @ObservationIgnored private var lastRerouteAt: Date?
@@ -100,8 +103,10 @@ public final class NavigationModel {
         units: DistanceUnits = .imperial,
         speaker: SpeechOutput? = nil,
         rerouteSettings: RerouteSettings = RerouteSettings(),
+        refreshTimes: (@MainActor (Itinerary, Int) async -> Itinerary)? = nil,
         replan: (@MainActor (Coordinate, Date) async throws -> Itinerary?)? = nil
     ) {
+        self.refreshTimes = refreshTimes
         self.itinerary = itinerary
         self.units = units
         self.strongSpeaker = speaker
@@ -156,10 +161,35 @@ public final class NavigationModel {
     }
 
     /// "Arrive 9:14 AM · 4 min to spare" at the rider's pace; the plan's time before the first position.
-    public var arrivalText: String { estimate?.text ?? "Arrive \(Formatting.clockTime(itinerary.endDate))" }
+    public var arrivalText: String {
+        if let cancelled = cancelledLeg {
+            return "The \(Formatting.clockTime(cancelled.startDate)) \(ArrivalEstimator.vehicleName(cancelled)) is cancelled"
+        }
+        return estimate?.text ?? "Arrive \(Formatting.clockTime(itinerary.endDate))"
+    }
 
-    /// True when the next vehicle will be missed at this pace; the screen then offers a new route.
-    public var isConnectionAtRisk: Bool { estimate?.isConnectionAtRisk ?? false }
+    /// True when the next vehicle will be missed (the rider's pace, a delay, or a cancellation); the screen then offers a new route.
+    public var isConnectionAtRisk: Bool { (estimate?.isConnectionAtRisk ?? false) || cancelledLeg != nil }
+
+    /// A vehicle still ahead that has been cancelled.
+    public var cancelledLeg: Leg? {
+        let first = status?.legIndex ?? 0
+        return itinerary.legs.enumerated().first { $0.offset >= first && $0.element.isCancelled }?.element
+    }
+
+    /// "LF ferry 8:46 AM · 6 min late": the next vehicle to catch with its live time, while on the way to it.
+    public var nextVehicleText: String? {
+        guard let status, status.phase == .street || status.phase == .waitingToBoard,
+              let leg = itinerary.legs.dropFirst(status.phase == .street ? status.legIndex + 1 : status.legIndex).first(where: \.isTransit)
+        else { return nil }
+        let name = ArrivalEstimator.vehicleName(leg)
+        if leg.isCancelled { return "\(name) \(Formatting.clockTime(leg.startDate)) · cancelled" }
+        let live = LegPresentation(leg).liveDepartureStatus.map { " · \($0)" } ?? ""
+        return "\(name) \(Formatting.clockTime(leg.startDate))\(live)"
+    }
+
+    /// How often the vehicles' live times are asked for, in seconds.
+    public var refreshInterval: TimeInterval = 60
     public var canReplan: Bool { replan != nil && !isRerouting && isActive && position != nil }
 
     /// The current leg, for the colour of the banner and what the map emphasises.
@@ -193,6 +223,7 @@ public final class NavigationModel {
         }
         updateEstimate(fix, status: result.status)
         await rerouteIfNeeded(fix, status: result.status)
+        await refreshTimesIfDue(fix)
     }
 
     private func announce(_ prompt: GuidancePrompt) {
@@ -239,6 +270,42 @@ public final class NavigationModel {
     public func replanNow() async {
         guard canReplan, let position else { return }
         await reroute(from: position, at: lastFixTime ?? Date())
+    }
+
+    // MARK: Live times of the vehicles
+
+    /// Once a minute, asks for the current times of the vehicles still ahead (and of the one the rider is
+    /// on). Delays then show in the instruction, the arrival and the connection check; a change of two
+    /// minutes or more, or a cancellation, is also said.
+    private func refreshTimesIfDue(_ fix: NavigationFix) async {
+        guard let refreshTimes, isActive, !isRefreshing, !isRerouting, let status,
+              lastRefreshAt.map({ fix.time.timeIntervalSince($0) >= refreshInterval }) ?? true,
+              itinerary.legs.dropFirst(status.legIndex).contains(where: \.isTransit)
+        else { return }
+        isRefreshing = true
+        lastRefreshAt = fix.time
+        defer { isRefreshing = false }
+        let before = itinerary
+        let routeAtStart = rerouteCount
+        let firstLeg = status.legIndex
+        let updated = await refreshTimes(before, firstLeg)
+        // A new route may have replaced the trip while the times were being fetched.
+        guard isActive, rerouteCount == routeAtStart, updated != before, guide.updateTimes(from: updated) else { return }
+        itinerary = updated
+        let boardedCurrent = guide.hasBoarded
+        for (index, (old, new)) in zip(before.legs, updated.legs).enumerated() where index >= firstLeg && new.isTransit {
+            // The vehicle the rider is already on can not be missed; its arrival shows in the estimate.
+            if index == firstLeg, boardedCurrent { continue }
+            let vehicle = "the \(Formatting.clockTime(Date(timeIntervalSince1970: LiveTimes.scheduledStart(of: new)))) \(ArrivalEstimator.vehicleName(new))"
+            if let text = LiveTimes.announcement(vehicle: vehicle, old: old, new: new) {
+                say(Speech.speakable(text))
+            }
+        }
+        if let position {
+            let result = guide.update(position: position, time: fix.time)
+            self.status = result.status
+            updateEstimate(NavigationFix(coordinate: position, time: fix.time, speed: fix.speed), status: result.status)
+        }
     }
 
     // MARK: Rerouting

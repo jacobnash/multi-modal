@@ -143,6 +143,29 @@ public struct LegPresentation: Equatable, Sendable {
         return Formatting.delay(delay)
     }
 
+    /// "6 min late" for the arrival at the stop where the rider gets off, when live.
+    public var liveArrivalStatus: String? {
+        guard leg.isLive, let delay = leg.arrivalDelay else { return nil }
+        return Formatting.delay(delay)
+    }
+
+    /// "+6 min", "-2 min" next to a line's name; `nil` when on time or not live.
+    public var delayBadge: String? {
+        guard leg.isLive, let delay = leg.departureDelay else { return nil }
+        let minutes = Int((delay / 60).rounded())
+        return minutes == 0 ? nil : "\(minutes > 0 ? "+" : "")\(minutes) min"
+    }
+
+    /// "Cancelled", or "Leaves 6 min late · arrives 4 min late" from live data; `nil` when not live.
+    public var liveSummary: String? {
+        if leg.isCancelled { return "Cancelled" }
+        guard let departure = liveDepartureStatus else { return nil }
+        guard let arrival = liveArrivalStatus, arrival != departure else {
+            return departure == "on time" ? "On time" : "Running \(departure)"
+        }
+        return "Leaves \(departure) · arrives \(arrival)"
+    }
+
     /// True when live data says the departure is a minute or more behind schedule.
     public var isDelayed: Bool { leg.isLive && (leg.departureDelay ?? 0) >= 60 }
 }

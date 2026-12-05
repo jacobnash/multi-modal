@@ -47,7 +47,7 @@ public enum SyntheticTrip {
     }
 
     private static func leg(_ mode: String, start: Double, duration: Double, distance: Double, from: String, to: String,
-                            corners: [(Double, Double)], route: String? = nil, headsign: String? = nil,
+                            corners: [(Double, Double)], route: String? = nil, headsign: String? = nil, trip: String? = nil,
                             stops: [(String, (Double, Double))] = [], steps: [String] = []) -> String {
         let startMs = (SyntheticTrip.start.timeIntervalSince1970 + start) * 1000
         let points = Polyline.encode(path(corners)).replacingOccurrences(of: "\\", with: "\\\\")
@@ -60,7 +60,7 @@ public enum SyntheticTrip {
         {"mode":"\(mode)","startTime":\(Int(startMs)),"endTime":\(Int(startMs + duration * 1000)),"duration":\(duration),"distance":\(distance),
          "realTime":false,"departureDelay":0,"arrivalDelay":0,"transitLeg":\(transit),"rentedBike":\(transit ? "null" : "false"),
          "headsign":\(headsign.map { "\"\($0)\"" } ?? "null"),"fareProducts":[],"from":\(from),"to":\(to),
-         "route":\(route ?? "null"),"trip":null,"intermediateStops":[\(stopJSON)],
+         "route":\(route ?? "null"),"trip":\(trip.map { "{\"gtfsId\":\"\($0)\",\"tripHeadsign\":null}" } ?? "null"),"serviceDate":\(transit ? "\"2026-12-03\"" : "null"),"intermediateStops":[\(stopJSON)],
          "legGeometry":{"length":\(path(corners).count),"points":"\(points)"},"steps":[\(steps.joined(separator: ","))]}
         """
     }
@@ -74,8 +74,8 @@ public enum SyntheticTrip {
         let legs = [
             leg("BICYCLE", start: 0, duration: 300, distance: 1000, from: place("Home", (0, 0)), to: terminal, corners: bikeCorners,
                 steps: [step("DEPART", "EAST", "Market Street", (0, 0), 600), step("LEFT", "NORTH", "The Embarcadero", (600, 0), 400)]),
-            leg("FERRY", start: 600, duration: 1200, distance: 8000, from: terminal, to: landing, corners: ferryCorners, route: ferryRoute, headsign: "Larkspur"),
-            leg("BUS", start: 2100, duration: 600, distance: 3000, from: landing, to: busEnd, corners: busCorners, route: busRoute, headsign: "Downtown",
+            leg("FERRY", start: 600, duration: 1200, distance: 8000, from: terminal, to: landing, corners: ferryCorners, route: ferryRoute, headsign: "Larkspur", trip: "1:GF:1001"),
+            leg("BUS", start: 2100, duration: 600, distance: 3000, from: landing, to: busEnd, corners: busCorners, route: busRoute, headsign: "Downtown", trip: "1:GG:2002",
                 stops: [("Main St & Pier Rd", (1600, 8400)), ("Main St & Park Ave", (2600, 8400))]),
             leg("WALK", start: 2700, duration: 180, distance: 200, from: busEnd, to: place("Office", (3700, 8500)), corners: walkCorners,
                 steps: [step("DEPART", "NORTH", "path", (3600, 8400), 100), step("RIGHT", "EAST", "Main Street", (3600, 8500), 100)]),
