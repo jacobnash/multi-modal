@@ -40,11 +40,21 @@ TRIP_PROXY_URL=https://trip.nash.engineering ./scripts/smoke-test.sh
 
 `make deploy` again after a rebuild restarts with the new images. `make undeploy` stops it and keeps the certificate. The containers come back on their own after a reboot.
 
+## A server that already has a reverse proxy
+
+`make deploy` starts its own Caddy on ports 80 and 443. On a server where another web server already owns those ports, write your own compose override in place of `deployment/production.yml` (the same `digitransit-ui` environment and restart policies, no `caddy` service, and whatever ports your proxy should reach), route the four paths from the table above in your proxy, and tell `make` to use it in a file `local.mk` next to the Makefile (not in git):
+
+```make
+DEPLOY_FILES := -f docker-compose.yml -f deployment/my-server.yml
+```
+
+On such a server use `make deploy`, `make undeploy` and `make update-deployed`. `make start` and `make update` bring the stack up without your override.
+
 ## Monthly update
 
 ```shell
 export API_511_KEY=...
-make gtfs && make build && make deploy
+make update-deployed        # make gtfs, make build, make deploy
 ```
 
 ## Apps

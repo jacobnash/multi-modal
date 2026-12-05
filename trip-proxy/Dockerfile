@@ -25,4 +25,5 @@ USER nobody
 CMD ["python", "./proxy.py"]
 
 HEALTHCHECK --interval=15s --retries=5 --start-period=10s --timeout=5s \
- CMD wget -q -O /dev/null http://localhost:8080/trip-proxy/health || exit 1
+ CMD wget -q -O /dev/null http://127.0.0.1:8080/trip-proxy/health || exit 1
+# 127.0.0.1, not localhost: that can resolve to ::1, and the proxy listens on IPv4 only.

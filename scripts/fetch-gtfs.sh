@@ -6,6 +6,10 @@
 # it is never written to a file and never shows up in the process list.
 set -euo pipefail
 
+for tool in curl unzip; do
+  command -v "${tool}" > /dev/null || { echo "This script needs ${tool}. Please install it." >&2; exit 1; }
+done
+
 : "${API_511_KEY:?Set API_511_KEY to your 511.org API token (https://511.org/open-data/token)}"
 
 out="$(cd "$(dirname "$0")/.." && pwd)/gtfs-data/gtfs.zip"

@@ -4,3 +4,4 @@
 *.zip
 *.osm.pbf
 __pycache__/
+/local.mk

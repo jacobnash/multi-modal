@@ -147,7 +147,7 @@ Still open:
 
 - [ ] `make build` and `make start` as single commands. The steps were run one by one with the same commands, because the build machine needed local workarounds.
 - [ ] `download.geofabrik.de` was unreachable from the build machine, so the Geofabrik alternative in `.env` is untested.
-- [ ] Not online yet. `make deploy` was tested end to end on the build machine with a local address (smoke test and web UI through the single address); issuing the real certificate needs the DNS record and a public server.
+- [x] Online at https://trip.nash.engineering since 2026-12-05, behind the server's own reverse proxy (see "A server that already has a reverse proxy" in docs/DEPLOY.md). `make deploy` with its bundled Caddy and certificate issuing has only been tested with a local address.
 - [ ] Fares cover regular adult single rides only: no passes, youth or senior fares, or fare capping. They follow the feed, which for example has a Clipper transfer credit from BART to Muni but none from Muni to BART. See `trip-proxy/FARES.md` for the full list of limits.
 - [ ] No service alerts: OpenTripPlanner 2.4 rejects 511's alerts feed (some alerts refer to entities with an empty id). About 28% of 511's arrival predictions are rejected too, mostly for Muni (negative dwell times in the feed).
 - [ ] The 511 key appears in OpenTripPlanner's start-up log, because it is part of the feed URL. Treat the container log as sensitive.

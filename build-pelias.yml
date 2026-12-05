@@ -153,6 +153,10 @@ services:
     image: ${IMAGE_PELIAS_ELASTICSEARCH:?}
     restart: unless-stopped
     ports: [ "127.0.0.1:9200:9200", "127.0.0.1:9300:9300" ]
+    environment:
+      # Without a limit Elasticsearch sizes its heap from the machine's memory,
+      # which leaves too little for the importers on a 16 GB machine.
+      ES_JAVA_OPTS: ${PELIAS_IMPORT_ES_JAVA_OPTS:--Xms2g -Xmx4g}
     volumes:
       - "${PELIAS_BUILD_DIR:?}/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro"
       - "${PELIAS_BUILD_DIR:?}/data/elasticsearch:/usr/share/elasticsearch/data"

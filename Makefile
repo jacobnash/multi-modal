@@ -76,7 +76,7 @@ build-pelias-import: clean-pelias-import
 
 	# World-writable: the import containers run as different users
 	# (Elasticsearch and polylines-gen as UID 1000, current Pelias images as UID 1001).
-	sudo install --directory -m777 -o1000 -g1000"$${PELIAS_BUILD_DIR}/data/" "$${PELIAS_BUILD_DIR}/data/"{elasticsearch,openstreetmap,gtfs}
+	sudo install --directory -m777 -o1000 -g1000 "$${PELIAS_BUILD_DIR}/data/" "$${PELIAS_BUILD_DIR}/data/"{elasticsearch,openstreetmap,gtfs}
 
 	sudo docker compose $(COMPOSE_ARGS) -f build-pelias.yml up -d --wait elasticsearch
 	sudo docker compose $(COMPOSE_ARGS) -f build-pelias.yml run --rm schema ./bin/create_index
@@ -124,15 +124,25 @@ start: stop  ## (Re-)Start local BikeTripPlanner instance.
 	# API_511_KEY is passed on for live arrival times; sudo would drop it otherwise.
 	sudo --preserve-env=API_511_KEY docker compose $(COMPOSE_ARGS) up -d --wait
 
+# Compose files of the public instance. A server that has its own reverse proxy
+# or other local needs sets this in local.mk (not in git), for example:
+#   DEPLOY_FILES := -f docker-compose.yml -f deployment/my-server.yml
+DEPLOY_FILES ?= -f docker-compose.yml -f deployment/production.yml
+-include local.mk
+
 .PHONY: deploy
 deploy:  ## Start (or restart) on a public server with HTTPS. See docs/DEPLOY.md.
 	sudo --preserve-env=API_511_KEY docker compose $(COMPOSE_ARGS) --env-file .env --env-file deployment/production.env \
-	  -f docker-compose.yml -f deployment/production.yml up -d --wait
+	  $(DEPLOY_FILES) up -d --wait
 
 .PHONY: undeploy
 undeploy:  ## Stop the public instance. Certificates are kept.
 	sudo docker compose $(COMPOSE_ARGS) --env-file .env --env-file deployment/production.env \
-	  -f docker-compose.yml -f deployment/production.yml down
+	  $(DEPLOY_FILES) down
+
+.PHONY: update-deployed
+update-deployed: gtfs build  ## Like `update`, for the public instance: fetch the feed, rebuild, `make deploy`.
+	${MAKE} deploy
 
 .PHONY: stop
 stop:  ## Stop local BikeTripPlanner instance.
