@@ -1,4 +1,5 @@
 import BayTripAppModel
+import BayTripGuidance
 import BayTripKit
 import SwiftUI
 
@@ -144,6 +145,20 @@ struct LegRow: View {
                         .font(.footnote)
                         .foregroundStyle(leg.isCancelled ? Color.red : presentation.isDelayed ? Color.orange : Color.green)
                     }
+                    if leg.kind == .bicycle {
+                        BikeFacilityBar(shares: BikeFacilityShares(leg: leg), units: units)
+                    }
+                    if !leg.isTransit, let steps = leg.steps, !steps.isEmpty {
+                        DisclosureGroup(steps.count == 1 ? "1 step" : "\(steps.count) steps") {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(Array(steps.enumerated()), id: \.offset) { _, step in
+                                    StepLine(step: step, showsFacility: leg.kind == .bicycle, units: units)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .font(.footnote)
+                    }
                     if let stops = leg.intermediateStops, !stops.isEmpty {
                         DisclosureGroup(stops.count == 1 ? "1 stop in between" : "\(stops.count) stops in between") {
                             VStack(alignment: .leading, spacing: 4) {
@@ -209,5 +224,70 @@ private struct PlaceLine: View {
                 }
             }
         }
+    }
+}
+
+/// How a bike leg splits over bike paths, lanes, routes and plain roads. Empty until the backend says.
+struct BikeFacilityBar: View {
+    let shares: BikeFacilityShares
+    let units: DistanceUnits
+
+    var body: some View {
+        if shares.isKnown, let summary = shares.summary {
+            VStack(alignment: .leading, spacing: 3) {
+                GeometryReader { geometry in
+                    HStack(spacing: 1) {
+                        ForEach(shares.breakdown, id: \.facility) { part in
+                            Rectangle()
+                                .fill(Color(part.facility.color))
+                                .frame(width: max(2, geometry.size.width * part.meters / max(shares.total, 1)))
+                        }
+                    }
+                }
+                .frame(height: 6)
+                .clipShape(Capsule())
+                .accessibilityHidden(true)
+                Text(summary)
+                    .font(.footnote)
+                if let detail = shares.detail(units: units) {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// One step of a walk or ride: the instruction, how far, and on a bike leg what there is for bikes.
+private struct StepLine: View {
+    let step: Step
+    let showsFacility: Bool
+    let units: DistanceUnits
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if showsFacility, step.facility != .unknown {
+                Circle()
+                    .fill(Color(step.facility.color))
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(StepInstruction.text(step))
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var caption: String {
+        var parts: [String] = []
+        if let distance = step.distance { parts.append(Formatting.distance(distance, units: units)) }
+        if showsFacility, step.facility != .unknown { parts.append(step.facility.label) }
+        if showsFacility, step.isUnpaved { parts.append("Unpaved") }
+        return parts.joined(separator: " · ")
     }
 }

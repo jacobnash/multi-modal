@@ -90,6 +90,9 @@ public struct Leg: Decodable, Equatable, Sendable {
     public let intermediateStops: [IntermediateStop]?
     public let legGeometry: LegGeometry?
     public let steps: [Step]?
+    /// Metres of a bike leg per kind of bike facility ("PATH", "LANE", "ROUTE", "ROAD", "UNKNOWN"),
+    /// added by the trip-proxy. Not part of the router's schema, so it is never asked for in the query.
+    public let bikeFacilityMeters: [String: Double]?
 
     public var startDate: Date { Date(timeIntervalSince1970: startTime / 1000) }
     public var endDate: Date { Date(timeIntervalSince1970: endTime / 1000) }
@@ -106,7 +109,8 @@ public struct Leg: Decodable, Equatable, Sendable {
             distance: distance, realTime: realTime ?? self.realTime, realtimeState: realtimeState ?? self.realtimeState,
             serviceDate: serviceDate, departureDelay: departureDelay ?? self.departureDelay, arrivalDelay: arrivalDelay ?? self.arrivalDelay,
             transitLeg: transitLeg, rentedBike: rentedBike, headsign: headsign, fareProducts: fareProducts, from: from, to: to,
-            route: route, trip: trip, intermediateStops: intermediateStops, legGeometry: legGeometry, steps: steps)
+            route: route, trip: trip, intermediateStops: intermediateStops, legGeometry: legGeometry, steps: steps,
+            bikeFacilityMeters: bikeFacilityMeters)
     }
     /// Decoded geometry; empty when the leg has none.
     public var coordinates: [Coordinate] { Polyline.decode(legGeometry?.points ?? "") }
@@ -177,6 +181,14 @@ public struct Step: Decodable, Equatable, Sendable {
     public let streetName: String?
     public let lat: Double?
     public let lon: Double?
+    /// What there is for bikes on most of this step: "PATH", "LANE", "ROUTE", "ROAD" or "UNKNOWN".
+    /// Added by the trip-proxy on steps of bike legs; absent from older backends and other legs.
+    public let bikeFacility: String?
+    /// "PAVED" or "UNPAVED", when the trip-proxy knows.
+    public let surface: String?
+
+    public var facility: BikeFacility { BikeFacility(rawValue: bikeFacility ?? "") ?? .unknown }
+    public var isUnpaved: Bool { surface == "UNPAVED" }
 }
 
 public struct Coordinate: Equatable, Hashable, Sendable, Codable {

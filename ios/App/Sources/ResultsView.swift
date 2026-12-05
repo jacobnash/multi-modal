@@ -117,6 +117,12 @@ struct ItineraryRow: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            // Shown once the backend labels bike steps; nothing until then.
+            if let bikeways = presentation.bikeFacilitySummary {
+                Label(bikeways, systemImage: "bicycle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             if let departure = presentation.firstDeparture {
                 HStack(spacing: 4) {
                     if presentation.hasLiveData {
