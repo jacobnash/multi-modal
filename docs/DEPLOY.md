@@ -57,13 +57,19 @@ export API_511_KEY=...
 make update-deployed        # make gtfs, make build, make deploy
 ```
 
-Each deploy after a rebuild leaves the data volumes of the replaced containers behind, several GB in total (the router, the geocoder services and the tile server each have one). Remove them now and then with
+Each deploy after a rebuild leaves the data volumes of the replaced containers behind, several GB in total (the router, the geocoder services and the tile server each have one). To remove exactly those and nothing else, note the volumes of this project's containers before the deploy and delete them once the new instance has passed the smoke test:
 
 ```shell
-sudo docker volume prune
+# before `make deploy`
+sudo docker ps -q --filter label=com.docker.compose.project=journey-planner \
+  | xargs -r sudo docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}}{{"\n"}}{{end}}{{end}}' \
+  | grep -E '^[0-9a-f]{64}$' > old-volumes.txt
+
+# after `make deploy` and a passing smoke test; volumes still in use are refused, not removed
+xargs -r sudo docker volume rm < old-volumes.txt
 ```
 
-which only removes anonymous volumes that no container uses. The certificate volumes are named and stay.
+The `grep` keeps only anonymous volumes (their names are 64 hex characters), so named volumes such as the certificates are never listed. Do not use a plain `docker volume prune` on a server that runs other things: it removes unused volumes of every project on the host.
 
 ## Apps
 
