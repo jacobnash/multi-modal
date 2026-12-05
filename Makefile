@@ -133,7 +133,10 @@ DEPLOY_FILES ?= -f docker-compose.yml -f deployment/production.yml
 .PHONY: deploy
 deploy:  ## Start (or restart) on a public server with HTTPS. See docs/DEPLOY.md.
 	sudo --preserve-env=API_511_KEY docker compose $(COMPOSE_ARGS) --env-file .env --env-file deployment/production.env \
-	  $(DEPLOY_FILES) up -d --wait
+	  $(DEPLOY_FILES) up -d --wait --renew-anon-volumes
+	# --renew-anon-volumes: the OpenTripPlanner image declares its data directory
+	# as a volume. Without it a container recreated from a rebuilt image would
+	# keep the volume of its predecessor and serve the old graph.
 
 .PHONY: undeploy
 undeploy:  ## Stop the public instance. Certificates are kept.

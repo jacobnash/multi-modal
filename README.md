@@ -159,6 +159,6 @@ Still open:
 
 Notes:
 
-- After rebuilding the OpenTripPlanner image, start with `make start` (which removes the old containers first). Recreating the container in place keeps the previous graph in its data volume.
+- After rebuilding the OpenTripPlanner image, start with `make start` (which removes the old containers first) or `make deploy` (which renews the data volume). Recreating the container in place with plain `docker compose up` keeps the previous graph in its data volume.
 - The GTFS importer for the geocoder reports success even when Elasticsearch rejects its writes (for example on a nearly full disk). Check that the import log shows `stop=` and `station=` counts.
 - Browsers that used the planner before a mode was added keep their stored mode selection; a new mode such as cable car is off for them until switched on in the settings.
