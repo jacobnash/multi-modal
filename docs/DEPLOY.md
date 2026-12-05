@@ -57,6 +57,14 @@ export API_511_KEY=...
 make update-deployed        # make gtfs, make build, make deploy
 ```
 
+Each deploy after a rebuild leaves the data volumes of the replaced containers behind, several GB in total (the router, the geocoder services and the tile server each have one). Remove them now and then with
+
+```shell
+sudo docker volume prune
+```
+
+which only removes anonymous volumes that no container uses. The certificate volumes are named and stay.
+
 ## Apps
 
 Native apps use the same address for all three base URLs: trip planning `https://trip.nash.engineering` (path `/otp/routers/default/index/graphql`), geocoder `https://trip.nash.engineering/v1`, map tiles `https://trip.nash.engineering/styles/bicycle/{z}/{x}/{y}.png`.
