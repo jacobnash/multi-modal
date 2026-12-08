@@ -88,10 +88,29 @@ JSON = {"a": {"name": "...", "lat": 37.7, "lon": -122.4, "stop": "1:901901"},
 
 Sample: [drive to Millbrae, then Caltrain](api-samples/plan-leg-swap-drive-to-millbrae.json). Implementation: [trip-proxy/proxy.py](../trip-proxy/proxy.py). An invalid value answers HTTP 400 with `{"errors": [{"message": ...}]}`.
 
+## Where the vehicles are
+
+The router attaches 511's live vehicle positions to trip patterns. For the vehicles of one trip's line and direction:
+
+```graphql
+{ trip(id: "1:SC:4044303") { pattern { vehiclePositions {
+    vehicleId label lat lon heading speed lastUpdated
+    trip { gtfsId }
+    stopRelationship { status stop { gtfsId name } }
+} } } }
+```
+
+`routes { patterns { vehiclePositions { ... } } }` gives all of them ([sample](api-samples/vehicle-positions.json)); `route(id:)` or `pattern(id:)` narrow it down.
+
+- `lastUpdated` is in epoch seconds. `heading` is often `null`. `stopRelationship` is missing for about one vehicle in fourteen.
+- **Refresh interval: the server fetches positions from 511 every 150 seconds** (and arrival predictions every 120 seconds), so a reading can be up to 2.5 minutes old plus whatever delay 511 adds. Asking more often than every 30 seconds gains nothing. A client that shows a countdown to the next reading should count 150 seconds from the moment the set of readings it receives changes, not from `lastUpdated`, which is when the vehicle reported.
+- Covered: buses and light rail of Muni, AC Transit, VTA, SamTrans and about twenty smaller operators, Caltrain, SMART, Capitol Corridor, SF Bay Ferry. Not covered: BART (511's feed has no positions matched to BART trips), and vehicles that are not on a scheduled trip.
+- The list is empty when the server was started without `API_511_KEY`.
+
 ## Other GraphQL queries
 
 - Bikeshare docks with live counts: `{ bikeRentalStations { stationId name lat lon bikesAvailable spacesAvailable capacity networks state } }` ([sample](api-samples/bikeshare-stations.json)); one dock: `bikeRentalStation(id: "<stationId>")`.
-- Departures of a stop with live predictions: [sample](api-samples/stop-departures.json). `scheduledDeparture` and `realtimeDeparture` are seconds after midnight of `serviceDay` (epoch seconds).
+- Departures of a stop with live predictions (refreshed from 511 every 120 seconds): [sample](api-samples/stop-departures.json). `scheduledDeparture` and `realtimeDeparture` are seconds after midnight of `serviceDay` (epoch seconds).
 - Operators: `{ agencies { gtfsId name } }` ([sample](api-samples/agencies.json)).
 - Stops near a point: `stopsByRadius(lat:, lon:, radius:)`; by name: `stops(name: "...")`.
 

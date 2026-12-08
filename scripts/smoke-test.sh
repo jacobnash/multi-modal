@@ -97,6 +97,9 @@ echo "Live arrivals"
 n="$(gql '{stop(id:"1:901901"){stoptimesWithoutPatterns(numberOfDepartures:20){realtime}}}' | jq '[.data.stop.stoptimesWithoutPatterns[] | select(.realtime)] | length')"
 if [ "${n:-0}" -gt 0 ]; then ok "511 live predictions are applied (${n} of the next 20 departures at Daly City BART)"; else printf '  --    %s\n' "no live predictions right now (needs API_511_KEY at start; none at night)"; fi
 
+n="$(gql '{routes{patterns{vehiclePositions{vehicleId}}}}' | jq '[.data.routes[].patterns[].vehiclePositions[]] | length')"
+if [ "${n:-0}" -gt 0 ]; then ok "511 vehicle positions are applied (${n} vehicles)"; else printf '  --    %s\n' "no vehicle positions right now (needs API_511_KEY at start; first fetch can take 2.5 minutes)"; fi
+
 echo "Geocoder"
 r="$(curl -sS -m 30 "${PELIAS}/v1/autocomplete?text=Embarcadero&focus.point.lat=37.7749&focus.point.lon=-122.4194")"
 check "\"Embarcadero\" finds a transit station" "$(jq -r 'any(.features[]; .properties.layer == "station")' <<< "$r")"

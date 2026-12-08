@@ -55,10 +55,13 @@
       "url": "https://gbfs.lyft.com/gbfs/2.3/bay/gbfs.json",
       "frequency": "1m"
     },
-    // Live arrival predictions from 511 for all operators.
+    // Live arrival predictions and vehicle positions from 511 for all operators.
     // ${API_511_KEY} is read from the container's environment when OpenTripPlanner
     // starts, so the key is not stored in this file or in the image.
-    // A 511 key allows 60 requests per hour: this uses 40.
+    // A 511 key allows 60 requests per hour. Predictions every 2 minutes (30) and
+    // positions every 2.5 minutes (24) use 54. With a second key for one of the
+    // two feeds both can be fetched more often.
+    // Clients are told these intervals in docs/API.md: keep that in step.
     //
     // 511's service alerts feed (.../transit/servicealerts) is not used: OpenTripPlanner 2.4
     // rejects the whole feed because some alerts refer to entities with an empty id.
@@ -66,7 +69,13 @@
       "type": "stop-time-updater",
       "url": "https://api.511.org/transit/tripupdates?api_key=${API_511_KEY}&agency=RG",
       "feedId": "1",
-      "frequency": "90s"
+      "frequency": "2m"
+    },
+    {
+      "type": "vehicle-positions",
+      "url": "https://api.511.org/transit/vehiclepositions?api_key=${API_511_KEY}&agency=RG",
+      "feedId": "1",
+      "frequency": "150s"
     }
   ],
 

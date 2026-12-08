@@ -13,6 +13,7 @@ This is a Bay Area configuration of [langbein-daniel/BikeTripPlanner](https://gi
 - Lets the rider choose: vehicle types (bus, light rail & streetcar, train, BART, ferry, cable car), individual operators (for example leave out Muni or BART), own bike, regular bike or e-bike, Bay Wheels, walking and biking speed.
 - Lets the rider change one part of a suggested trip: "bike this part instead", "drive to here", and re-plans the rest around it.
 - Uses live 511 arrival predictions, so suggested connections reflect delays.
+- Knows where the buses and trains are right now (511 vehicle positions), for clients that show them on the map.
 - Shows what each trip costs: regular adult single-ride fares for cash and for Clipper, including free transfers and Clipper transfer credits where the operators publish them.
 - Shows Bay Wheels docks with live bike counts on the map and routes dock to dock.
 - Uses bare-earth elevation, so bike routes account for San Francisco's hills.
@@ -103,7 +104,7 @@ On a server this can run from cron, for example at 3 am on the first of each mon
 | Streets, addresses, map | OpenStreetMap, California extract from openstreetmap.fr, cropped to the bounding box | `OSM_PBF_URL` |
 | Elevation | [USGS 3DEP](https://www.usgs.gov/3d-elevation-program) 1 arc-second bare-earth tiles | `dem-data/` |
 | Bikeshare | Bay Wheels (Lyft) GBFS, `https://gbfs.lyft.com/gbfs/2.3/bay/gbfs.json` | `opentripplanner/router-config.json` |
-| Live arrivals | 511 GTFS-Realtime trip updates, fetched every 90 seconds with `API_511_KEY` from the environment | `opentripplanner/router-config.json` |
+| Live arrivals and vehicle positions | 511 GTFS-Realtime trip updates (every 2 minutes) and vehicle positions (every 2.5 minutes), fetched with `API_511_KEY` from the environment. Together they use 54 of the key's 60 requests an hour. | `opentripplanner/router-config.json` |
 | Places | Who's On First, United States database limited to California (`85688637`) | `COUNTRY_CODE`, `WOF_IDS` |
 
 ## What differs from upstream
@@ -140,6 +141,7 @@ Verified:
 - [x] With a bike, Embarcadero to West Portal avoids Muni Metro (BART + bus instead); on foot the same trip uses the L and M lines
 - [x] Leg swap, through the API and the web UI: Stern Grove to San Mateo drops from 88 to 45 minutes with "drive to Millbrae", 75 minutes with "bike to Daly City BART"
 - [x] Fares: 74 engine tests against the feed (every BART station pair, Caltrain zones, Muni transfers, Clipper credits, ferries); Stern Grove to San Mateo by Muni, BART and Caltrain shows $12.20 cash, $12.05 Clipper in the list and per leg
+- [x] Vehicle positions (checked 2026-12-08 on the build machine, not yet on the public server): 1,565 vehicles of 25 operators attached to trips, 77% of 511's readings; the rest have no trip id
 - [x] Live arrivals: about 72% of 511's trip updates apply; departures show real delays
 - [x] Web UI: mode switches including cable car, operator switches (switching Muni off removes Muni lines), Bay Wheels switch and docks with live bike counts on the map, regular bike / e-bike choice, miles and feet, site name
 

@@ -1,0 +1,128 @@
+{
+ "query": "{ routes { agency { name } mode patterns { vehiclePositions { vehicleId label lat lon heading speed lastUpdated trip { gtfsId } stopRelationship { status stop { gtfsId name } } } } } }",
+ "note": "Shortened to one vehicle each for four operators. The full answer had 1565 vehicles.",
+ "response": {
+  "data": {
+   "routes": [
+    {
+     "agency": {
+      "name": "VTA"
+     },
+     "mode": "TRAM",
+     "patterns": [
+      {
+       "vehiclePositions": [
+        {
+         "vehicleId": "1:0922",
+         "label": "0922",
+         "lat": 37.3754501,
+         "lon": -121.848114,
+         "heading": null,
+         "speed": 0.0,
+         "lastUpdated": 1796750794,
+         "trip": {
+          "gtfsId": "1:SC:4044303"
+         },
+         "stopRelationship": {
+          "status": "IN_TRANSIT_TO",
+          "stop": {
+           "gtfsId": "1:65241",
+           "name": "Mckee Station"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "agency": {
+      "name": "San Francisco Municipal Transportation Agency"
+     },
+     "mode": "CABLE_CAR",
+     "patterns": [
+      {
+       "vehiclePositions": [
+        {
+         "vehicleId": "1:15",
+         "label": "15",
+         "lat": 37.7956886,
+         "lon": -122.4116135,
+         "heading": 0.0,
+         "speed": 0.0,
+         "lastUpdated": 1796750802,
+         "trip": {
+          "gtfsId": "1:SF:12137517_M11"
+         },
+         "stopRelationship": {
+          "status": "STOPPED_AT",
+          "stop": {
+           "gtfsId": "1:15365",
+           "name": "Mason St & Jackson St"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "agency": {
+      "name": "Marin Transit"
+     },
+     "mode": "BUS",
+     "patterns": [
+      {
+       "vehiclePositions": [
+        {
+         "vehicleId": "1:2085",
+         "label": "2085",
+         "lat": 37.9983025,
+         "lon": -122.5310669,
+         "heading": 55.0,
+         "speed": 9.0,
+         "lastUpdated": 1796750794,
+         "trip": {
+          "gtfsId": "1:MA:233006"
+         },
+         "stopRelationship": {
+          "status": "IN_TRANSIT_TO",
+          "stop": {
+           "gtfsId": "1:40605",
+           "name": "Marin Civic Center-Judge Haley Dr & Civic Ctr Dr"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "agency": {
+      "name": "SONOMA"
+     },
+     "mode": "BUS",
+     "patterns": [
+      {
+       "vehiclePositions": [
+        {
+         "vehicleId": "1:249",
+         "label": "249",
+         "lat": 38.6097183,
+         "lon": -122.8733673,
+         "heading": 73.0,
+         "speed": 0.0,
+         "lastUpdated": 1796750804,
+         "trip": {
+          "gtfsId": "1:SO:67S0933-Wkdy"
+         },
+         "stopRelationship": null
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
