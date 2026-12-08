@@ -27,7 +27,7 @@ struct ItineraryDetailView: View {
         let units = model.settings.units
         return List {
             Section {
-                TripMapView(itinerary: itinerary, planner: { try model.makePlanner() })
+                TripMapView(itinerary: itinerary, vehicleInterval: model.configuration.vehiclePositionInterval, planner: { try model.makePlanner() })
                     .frame(height: 300)
                     .listRowInsets(EdgeInsets())
             }

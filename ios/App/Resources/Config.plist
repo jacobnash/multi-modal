@@ -10,5 +10,10 @@
 	<string>https://trip.nash.engineering</string>
 	<key>GeocoderBaseURL</key>
 	<string>https://trip.nash.engineering</string>
+	<!-- How often the backend gets new vehicle positions, in seconds. The ring around a vehicle
+	     marker on the map runs down over this time. Keep it equal to the backend's polling of the
+	     vehicle positions feed. -->
+	<key>VehiclePositionIntervalSeconds</key>
+	<integer>150</integer>
 </dict>
 </plist>

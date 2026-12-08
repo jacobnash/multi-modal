@@ -8,13 +8,17 @@ import SwiftUI
 @MainActor
 struct TripMapView: View {
     let itinerary: Itinerary
+    /// Seconds between vehicle positions from the backend, for the ring around each vehicle marker.
+    let vehicleInterval: TimeInterval
 
     @State private var position: MapCameraPosition
     @State private var bikeshare: BikeshareModel
     @State private var vehicles: VehiclesModel
 
-    init(itinerary: Itinerary, planner: @escaping @MainActor () throws -> TripPlannerClient) {
+    init(itinerary: Itinerary, vehicleInterval: TimeInterval = LiveVehicles.defaultPositionInterval,
+         planner: @escaping @MainActor () throws -> TripPlannerClient) {
         self.itinerary = itinerary
+        self.vehicleInterval = vehicleInterval
         let box = (ItineraryPresentation(itinerary).boundingBox ?? .bayArea).padded()
         _position = State(initialValue: .region(box.region))
         _bikeshare = State(initialValue: BikeshareModel(planner: planner))
@@ -51,7 +55,7 @@ struct TripMapView: View {
             // Where the trip's vehicles are right now, when the backend knows.
             ForEach(vehicles.vehicles) { vehicle in
                 Annotation(vehicle.badge, coordinate: vehicle.coordinate.location, anchor: .center) {
-                    VehicleMarker(vehicle: vehicle)
+                    VehicleMarker(vehicle: vehicle, interval: vehicleInterval)
                 }
                 .annotationTitles(.hidden)
             }

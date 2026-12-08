@@ -305,4 +305,47 @@ final class LiveVehiclesTests: XCTestCase {
         }
         XCTAssertEqual(later, [])
     }
+
+    func testTheRingRunsDownFromTheReadingNotFromTheLastRequest() {
+        let reading = now.addingTimeInterval(-40)
+        let ring = RefreshCountdown(updatedAt: reading, interval: 150)
+        XCTAssertEqual(RefreshCountdown(updatedAt: now, interval: 150).remainingFraction(now: now), 1, "full right after a reading")
+        XCTAssertEqual(ring.remainingFraction(now: now), 110.0 / 150, accuracy: 1e-9)
+        XCTAssertEqual(ring.remainingFraction(now: reading.addingTimeInterval(75)), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(ring.remainingFraction(now: reading.addingTimeInterval(150)), 0, "empty when the next one is due")
+        XCTAssertEqual(ring.remainingFraction(now: reading.addingTimeInterval(400)), 0, "and stays empty when it is overdue")
+        XCTAssertEqual(ring.remainingFraction(now: reading.addingTimeInterval(-5)), 1, "a clock that is a little off does not overfill it")
+        // Asking again and getting the same reading gives the same ring: it depends on the reading alone.
+        XCTAssertEqual(RefreshCountdown(updatedAt: reading, interval: 150), ring)
+        XCTAssertEqual(RefreshCountdown(updatedAt: nil, interval: 150).remainingFraction(now: now), 0)
+        XCTAssertEqual(RefreshCountdown(updatedAt: now, interval: 0).remainingFraction(now: now), 0)
+    }
+
+    func testTheRingInStepsForReducedMotion() {
+        let reading = now
+        let ring = RefreshCountdown(updatedAt: reading, interval: 160)
+        XCTAssertEqual(ring.steppedFraction(now: reading), 1)
+        XCTAssertEqual(ring.steppedFraction(now: reading.addingTimeInterval(5)), 1, "still the first step")
+        XCTAssertEqual(ring.steppedFraction(now: reading.addingTimeInterval(21)), 0.875)
+        XCTAssertEqual(ring.steppedFraction(now: reading.addingTimeInterval(100)), 0.375)
+        XCTAssertEqual(ring.steppedFraction(now: reading.addingTimeInterval(159)), 0.125)
+        XCTAssertEqual(ring.steppedFraction(now: reading.addingTimeInterval(160)), 0)
+        // Eight different values over the whole interval, not one per second.
+        let values = Set((0...160).map { ring.steppedFraction(now: reading.addingTimeInterval(Double($0))) })
+        XCTAssertEqual(values.count, 9)
+    }
+
+    func testTheRingSpokenForVoiceOver() throws {
+        let ring = RefreshCountdown(updatedAt: now.addingTimeInterval(-40), interval: 150)
+        XCTAssertEqual(ring.accessibilityText(now: now), "updated 40 seconds ago, next update in about 2 minutes")
+        XCTAssertEqual(ring.accessibilityText(now: now.addingTimeInterval(60)), "updated 2 minutes ago, next update in about 50 seconds")
+        XCTAssertEqual(ring.accessibilityText(now: now.addingTimeInterval(100)), "updated 2 minutes ago, next update any moment")
+        XCTAssertEqual(ring.accessibilityText(now: now.addingTimeInterval(200)), "updated 4 minutes ago, next update overdue")
+        XCTAssertEqual(RefreshCountdown(updatedAt: now, interval: 150).accessibilityText(now: now), "updated 10 seconds ago, next update in about 3 minutes")
+        XCTAssertEqual(RefreshCountdown(updatedAt: nil, interval: 150).accessibilityText(now: now), "time of the last update unknown")
+
+        let vehicle = try XCTUnwrap(LiveVehicles.vehicle(for: trip.legs[1], at: 1, in: try positions(answer(age: 40)), now: now))
+        XCTAssertEqual(vehicle.countdown(interval: 150), ring)
+        XCTAssertEqual(LiveVehicles.defaultPositionInterval, 150)
+    }
 }

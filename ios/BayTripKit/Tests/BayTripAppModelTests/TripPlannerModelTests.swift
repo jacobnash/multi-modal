@@ -23,6 +23,10 @@ final class TripPlannerModelTests: XCTestCase {
         XCTAssertEqual(try configuration.defaultEndpoints.geocoderURL().absoluteString, "https://trip.nash.engineering/v1")
         XCTAssertEqual(configuration.operators.count, 12)
         XCTAssertEqual(configuration.operators.map(\.name).prefix(3), ["BART", "Caltrain", "Muni"])
+        XCTAssertEqual(configuration.vehiclePositionInterval, 150, "from Config.plist")
+        // A config without the key (an older one) falls back to the default.
+        let old = Data(#"<plist version="1.0"><dict><key>TripPlanningBaseURL</key><string>https://a.example</string><key>GeocoderBaseURL</key><string>https://a.example</string></dict></plist>"#.utf8)
+        XCTAssertEqual(try AppConfiguration(configPlist: old, operatorsJSON: Data("[]".utf8)).vehiclePositionInterval, LiveVehicles.defaultPositionInterval)
         XCTAssertEqual(configuration.bounds, .bayArea)
     }
 

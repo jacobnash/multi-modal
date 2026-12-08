@@ -14,10 +14,13 @@ struct NavigationScreen: View {
     @State private var speaker: SystemSpeaker
     @State private var watch = WatchLink()
     @State private var vehicles: VehiclesModel
+    /// Seconds between vehicle positions from the backend, for the ring around each vehicle marker.
+    private let vehicleInterval: TimeInterval
     @State private var camera: MapCameraPosition = .userLocation(followsHeading: true, fallback: .automatic)
 
     init(itinerary: Itinerary, planner: TripPlannerModel) {
         let speaker = SystemSpeaker()
+        vehicleInterval = planner.configuration.vehiclePositionInterval
         _speaker = State(initialValue: speaker)
         _vehicles = State(initialValue: VehiclesModel(planner: { try planner.makePlanner() }))
         _navigation = State(initialValue: NavigationModel(
@@ -41,7 +44,7 @@ struct NavigationScreen: View {
                 // Where the vehicles still to catch are, when the backend knows.
                 ForEach(vehicles.vehicles) { vehicle in
                     Annotation(vehicle.badge, coordinate: vehicle.coordinate.location, anchor: .center) {
-                        VehicleMarker(vehicle: vehicle)
+                        VehicleMarker(vehicle: vehicle, interval: vehicleInterval)
                     }
                     .annotationTitles(.hidden)
                 }

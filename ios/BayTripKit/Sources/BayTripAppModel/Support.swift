@@ -52,16 +52,21 @@ public struct AppConfiguration: Equatable, Sendable {
     public var defaultEndpoints: ServiceEndpoints
     public var operators: [OperatorFilter]
     public var bounds: BoundingBox
+    /// Seconds between vehicle positions from the backend: how long the ring around a vehicle marker takes to run down.
+    public var vehiclePositionInterval: TimeInterval
 
-    public init(defaultEndpoints: ServiceEndpoints = .localStack, operators: [OperatorFilter] = [], bounds: BoundingBox = .bayArea) {
+    public init(defaultEndpoints: ServiceEndpoints = .localStack, operators: [OperatorFilter] = [], bounds: BoundingBox = .bayArea,
+                vehiclePositionInterval: TimeInterval = LiveVehicles.defaultPositionInterval) {
         self.defaultEndpoints = defaultEndpoints
         self.operators = operators
         self.bounds = bounds
+        self.vehiclePositionInterval = vehiclePositionInterval
     }
 
     private struct ConfigFile: Decodable {
         let TripPlanningBaseURL: String
         let GeocoderBaseURL: String
+        let VehiclePositionIntervalSeconds: Double?
     }
 
     /// Reads the bundled `Config.plist` and `operators.json`.
@@ -70,6 +75,9 @@ public struct AppConfiguration: Equatable, Sendable {
         self.init(
             defaultEndpoints: ServiceEndpoints(tripPlanningBaseURL: file.TripPlanningBaseURL, geocoderBaseURL: file.GeocoderBaseURL),
             operators: try JSONDecoder().decode([OperatorFilter].self, from: operatorsJSON))
+        if let seconds = file.VehiclePositionIntervalSeconds, seconds > 0 {
+            vehiclePositionInterval = seconds
+        }
     }
 
     /// Reads the configuration from a bundle; falls back to the local stack and no operator list.

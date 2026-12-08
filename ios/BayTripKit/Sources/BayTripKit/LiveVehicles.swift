@@ -68,6 +68,11 @@ public struct TripVehicle: Equatable, Identifiable, Sendable {
     /// "28", "Red-S": what is written on the marker.
     public var badge: String { LegPresentation(leg).badgeText }
 
+    /// The countdown to the next expected position, for the ring around the marker.
+    public func countdown(interval: TimeInterval) -> RefreshCountdown {
+        RefreshCountdown(updatedAt: updatedAt, interval: interval)
+    }
+
     /// "updated 20 s ago", "updated 2 min ago".
     public func ageText(now: Date) -> String? {
         guard let updatedAt else { return nil }
@@ -76,7 +81,64 @@ public struct TripVehicle: Equatable, Identifiable, Sendable {
     }
 }
 
+/// The ring around a vehicle marker: how long until a new position is expected. It is measured from
+/// the reading itself, not from when the app last asked, so asking again and getting the same reading
+/// does not start it over.
+public struct RefreshCountdown: Equatable, Sendable {
+    /// When the position was measured. `nil` when the feed does not say; the ring is then empty.
+    public let updatedAt: Date?
+    /// Seconds between positions from the backend.
+    public let interval: TimeInterval
+
+    public init(updatedAt: Date?, interval: TimeInterval) {
+        self.updatedAt = updatedAt
+        self.interval = interval
+    }
+
+    /// 1 right after a reading, falling to 0 when the next one is due; 0 when it is overdue.
+    public func remainingFraction(now: Date) -> Double {
+        guard let updatedAt, interval > 0 else { return 0 }
+        return min(1, max(0, 1 - now.timeIntervalSince(updatedAt) / interval))
+    }
+
+    /// The same in a few even steps, for riders who have asked for less motion: the ring then changes
+    /// now and then instead of sweeping.
+    public func steppedFraction(now: Date, steps: Int = 8) -> Double {
+        guard steps > 0 else { return remainingFraction(now: now) }
+        return (remainingFraction(now: now) * Double(steps)).rounded(.up) / Double(steps)
+    }
+
+    /// "updated 40 seconds ago, next update in about 2 minutes"
+    public func accessibilityText(now: Date) -> String {
+        guard let updatedAt else { return "time of the last update unknown" }
+        let age = max(0, now.timeIntervalSince(updatedAt))
+        let remaining = interval - age
+        let next: String
+        if remaining <= 0 {
+            next = "next update overdue"
+        } else if remaining < 20 {
+            next = "next update any moment"
+        } else {
+            next = "next update in about \(RefreshCountdown.spoken(remaining))"
+        }
+        return "updated \(RefreshCountdown.spoken(age)) ago, \(next)"
+    }
+
+    /// "40 seconds", "1 minute", "2 minutes": seconds to the nearest ten below a minute and a half, then minutes.
+    static func spoken(_ seconds: TimeInterval) -> String {
+        if seconds < 90 {
+            let tens = max(10, Int((seconds / 10).rounded()) * 10)
+            return "\(tens) seconds"
+        }
+        let minutes = Int((seconds / 60).rounded())
+        return minutes == 1 ? "1 minute" : "\(minutes) minutes"
+    }
+}
+
 public enum LiveVehicles {
+    /// Seconds between vehicle positions from the backend unless the configuration says otherwise.
+    public static let defaultPositionInterval: TimeInterval = 150
+
     /// A position older than this (seconds) says nothing about where the vehicle is now.
     public static let maximumAge: TimeInterval = 300
 
